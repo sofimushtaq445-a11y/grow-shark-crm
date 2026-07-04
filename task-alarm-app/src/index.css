@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+@layer base {
+  :root {
+    --background: 240 6% 97%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --surface: 0 0% 100%;
+    --surface-variant: 240 6% 95%;
+    --muted: 240 6% 96%;
+    --muted-foreground: 0 0% 40%;
+    --border: 0 0% 78%;
+    --input: 0 0% 78%;
+    --accent: 240 6% 96%;
+    --accent-foreground: 0 0% 9%;
+    --radius: 10px;
+  }
+
+  .dark {
+    --background: 222 18% 8%;
+    --foreground: 0 0% 95%;
+    --card: 222 18% 12%;
+    --card-foreground: 0 0% 95%;
+    --surface: 222 18% 12%;
+    --surface-variant: 222 18% 16%;
+    --muted: 222 18% 16%;
+    --muted-foreground: 215 14% 60%;
+    --border: 0 0% 30%;
+    --input: 0 0% 30%;
+    --accent: 222 18% 16%;
+    --accent-foreground: 0 0% 95%;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+}
+
+* { scrollbar-width: thin; scrollbar-color: #9E9E9E transparent; }
+.dark * { scrollbar-color: #555 transparent; }
+*::-webkit-scrollbar { width: 5px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background-color: #9E9E9E; border-radius: 20px; }
+.dark *::-webkit-scrollbar-thumb { background-color: #555; }
+
+.line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
