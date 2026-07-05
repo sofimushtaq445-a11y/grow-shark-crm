@@ -15,4 +15,4 @@ export const addNotification = (title, message) => {
   );
 };
 
-export default addNotificati
+export default addNotification;

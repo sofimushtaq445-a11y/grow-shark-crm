@@ -235,7 +235,9 @@ export const convertLead = async (req, res) => {
     lead.convertedAt = new Date();
     lead.convertedRequirements = req.body.requirements || req.body.convertedRequirements || lead.requirements || "";
     lead.convertedDeadline = req.body.deadline ? new Date(req.body.deadline) : (req.body.convertedDeadline || null);
-    lead.convertedBudget = Number(req.body.budget) || Number(req.body.convertedBudget) || 0;
+    lead.convertedBudget = req.body.budget !== undefined && req.body.budget !== null ? Number(req.body.budget) : (lead.convertedBudget || 0);
+    lead.convertedAdvance = req.body.advance !== undefined && req.body.advance !== null ? Number(req.body.advance) : (lead.convertedAdvance || 0);
+    lead.convertedRemaining = req.body.remaining !== undefined && req.body.remaining !== null ? Number(req.body.remaining) : (lead.convertedRemaining || 0);
 
     await lead.save();
 

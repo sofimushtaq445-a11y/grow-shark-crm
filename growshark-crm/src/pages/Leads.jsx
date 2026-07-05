@@ -26,6 +26,11 @@ import {
   FaSortAmountDown,
   FaSortAmountUp,
   FaExchangeAlt,
+  FaCalendarAlt,
+  FaRupeeSign,
+  FaFileAlt,
+  FaUser,
+  FaBriefcase,
 } from "react-icons/fa";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -127,8 +132,9 @@ function Leads() {
   const [convertForm, setConvertForm] = useState({
     deadline: "",
     budget: "",
+    advance: "",
+    remaining: 0,
     requirements: "",
-    communicationLogs: [],
   });
 
 
@@ -301,6 +307,8 @@ function Leads() {
         convertLeadApi(convertLead._id, {
           deadline: convertForm.deadline,
           budget: convertForm.budget,
+          advance: convertForm.advance,
+          remaining: convertForm.remaining,
           requirements: convertForm.requirements,
         }),
         createMeeting({
@@ -922,6 +930,8 @@ function Leads() {
                                     setConvertForm({
                                       deadline: "",
                                       budget: "",
+                                      advance: "",
+                                      remaining: 0,
                                       requirements: item.requirements || "",
                                       communicationLogs: [],
                                     });
@@ -1419,37 +1429,71 @@ function Leads() {
             if (!open) setConvertLead(null);
           }}
         >
-          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Convert Lead</DialogTitle>
-              <DialogDescription>
-                Converting <strong>{convertLead.company}</strong>
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 mt-2">
-              <div className="bg-surface-variant rounded-lg p-3 space-y-1">
-                <p className="text-xs text-muted-foreground">
-                  Contact:{" "}
-                  <span className="font-medium text-card-foreground">
-                    {convertLead.contact || convertLead.clientName}
-                  </span>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Service:{" "}
-                  <span className="font-medium text-card-foreground">
-                    {convertLead.serviceType || convertLead.projectType}
-                  </span>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Source:{" "}
-                  <span className="font-medium text-card-foreground">
-                    {convertLead.leadSource || "—"}
-                  </span>
-                </p>
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto p-0 rounded-2xl overflow-hidden border border-border shadow-2xl bg-card transition-all">
+            {/* Header Block with Logo & Branding */}
+            <div className="relative p-6 pb-4 border-b border-border bg-gradient-to-r from-success/10 via-emerald-500/5 to-transparent flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <img src={logo} alt="GrowSharks Logo" className="h-10 w-auto object-contain" />
+                <div>
+                  <DialogTitle className="text-xl font-bold tracking-tight text-card-foreground">
+                    Convert Lead
+                  </DialogTitle>
+                  <p className="text-xs text-muted-foreground mt-0.5 font-medium">
+                    Converting <span className="font-semibold text-foreground">{convertLead.company}</span>
+                  </p>
+                </div>
+              </div>
+              
+              <div className="bg-success/10 text-success p-2.5 rounded-xl border border-success/20">
+                <FaExchangeAlt className="h-4 w-4 animate-pulse" />
+              </div>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {/* Lead Summary Card (Glassmorphic look) */}
+              <div className="bg-muted/50 rounded-xl p-4 border border-border/60 grid grid-cols-2 gap-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+                    <FaUser className="h-3.5 w-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Contact</p>
+                    <p className="font-medium text-foreground truncate max-w-[140px]">
+                      {convertLead.contact || convertLead.clientName}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-warning/10 text-warning">
+                    <FaBriefcase className="h-3.5 w-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Service</p>
+                    <p className="font-medium text-foreground truncate max-w-[140px]">
+                      {convertLead.serviceType || convertLead.projectType}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 col-span-2 border-t border-border/40 pt-2.5 mt-0.5">
+                  <div className="p-1.5 rounded-lg bg-secondary/10 text-secondary">
+                    <FaGlobe className="h-3.5 w-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Lead Source</p>
+                    <p className="font-medium text-foreground">
+                      {convertLead.leadSource || "Direct / Organic"}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <Label className="mb-1">Requirements</Label>
+              {/* Requirements Input */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <FaFileAlt className="text-muted-foreground h-3.5 w-3.5" /> Requirements
+                </Label>
                 <Textarea
                   value={convertForm.requirements}
                   onChange={(e) =>
@@ -1459,48 +1503,114 @@ function Leads() {
                     })
                   }
                   rows={3}
-                  placeholder="Enter or update requirements..."
+                  className="rounded-xl border-border focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500 text-sm py-2 px-3 placeholder:text-muted-foreground bg-card text-foreground"
+                  placeholder="Summarize project requirements and deliverables..."
                 />
               </div>
-              <div>
-                <Label className="mb-1">Deadline</Label>
-                <Input
-                  type="date"
-                  value={convertForm.deadline}
-                  onChange={(e) =>
-                    setConvertForm({
-                      ...convertForm,
-                      deadline: e.target.value,
-                    })
-                  }
-                />
-              </div>
-              <div>
-                <Label className="mb-1">Budget</Label>
-                <Input
-                  type="text"
-                  placeholder="e.g. 50000"
-                  value={convertForm.budget}
-                  onChange={(e) =>
-                    setConvertForm({ ...convertForm, budget: e.target.value })
-                  }
-                />
+
+              <div className="grid grid-cols-2 gap-4">
+                {/* Deadline Input */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaCalendarAlt className="text-muted-foreground h-3.5 w-3.5" /> Project Deadline
+                  </Label>
+                  <Input
+                    type="date"
+                    value={convertForm.deadline}
+                    onChange={(e) =>
+                      setConvertForm({
+                        ...convertForm,
+                        deadline: e.target.value,
+                      })
+                    }
+                    className="rounded-xl border-border focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500 text-sm py-2 px-3 bg-card text-foreground"
+                  />
+                </div>
+
+                {/* Budget Input */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Total Budget
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
+                    <Input
+                      type="number"
+                      placeholder="e.g. 50000"
+                      value={convertForm.budget}
+                      onChange={(e) => {
+                        const b = e.target.value;
+                        const adv = convertForm.advance || "";
+                        setConvertForm({
+                          ...convertForm,
+                          budget: b === "" ? "" : Number(b),
+                          remaining: Math.max((Number(b) || 0) - (Number(adv) || 0), 0)
+                        });
+                      }}
+                      className="pl-7 rounded-xl border-border focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500 text-sm py-2 px-3 font-semibold text-card-foreground bg-card"
+                    />
+                  </div>
+                </div>
+
+                {/* Advance Payment Input */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Advance Paid
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
+                    <Input
+                      type="number"
+                      placeholder="e.g. 10000"
+                      value={convertForm.advance}
+                      onChange={(e) => {
+                        const adv = e.target.value;
+                        const b = convertForm.budget || "";
+                        setConvertForm({
+                          ...convertForm,
+                          advance: adv === "" ? "" : Number(adv),
+                          remaining: Math.max((Number(b) || 0) - (Number(adv) || 0), 0)
+                        });
+                      }}
+                      className="pl-7 rounded-xl border-border focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500 text-sm py-2 px-3 font-semibold text-emerald-600 dark:text-emerald-400 bg-card"
+                    />
+                  </div>
+                </div>
+
+                {/* Unpaid / Remaining Output */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Unpaid Balance
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
+                    <Input
+                      type="text"
+                      readOnly
+                      value={Number(convertForm.remaining || 0).toLocaleString()}
+                      className="pl-7 rounded-xl border-border text-sm py-2 px-3 font-semibold text-amber-600 dark:text-amber-400 bg-muted/30 opacity-80 cursor-not-allowed"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
-            <DialogFooter className="mt-4">
+
+            {/* Footer with actions */}
+            <div className="bg-muted/30 p-4 border-t border-border flex justify-end gap-2.5">
               <Button
                 variant="outline"
                 onClick={() => setConvertLead(null)}
+                className="rounded-xl border-border hover:bg-muted/80 text-muted-foreground hover:text-foreground text-sm font-medium px-4 h-10 transition-colors"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleConvertSubmit}
-                className="bg-success hover:bg-success/90 text-white"
+                className="rounded-xl bg-success hover:bg-success/95 text-white font-medium text-sm px-5 h-10 transition-all shadow-md shadow-success/15 flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98]"
               >
-                Convert & Save
+                Convert & Save Project
               </Button>
-            </DialogFooter>
+            </div>
           </DialogContent>
         </Dialog>
       )}

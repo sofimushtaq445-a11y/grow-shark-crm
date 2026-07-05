@@ -316,6 +316,8 @@ function ConvertedLeads() {
                   ["Requirements", selectedLead.requirements || selectedLead.convertedRequirements || "—"],
                   ["Deadline", selectedLead.convertedDeadline ? new Date(selectedLead.convertedDeadline).toLocaleDateString() : (selectedLead.deadline ? new Date(selectedLead.deadline).toLocaleDateString() : "Not set")],
                   ["Budget", selectedLead.convertedBudget ? `₹${selectedLead.convertedBudget.toLocaleString()}` : (selectedLead.budget ? `₹${selectedLead.budget.toLocaleString()}` : "Not set")],
+                  ["Advance Paid", selectedLead.convertedAdvance !== undefined ? `₹${selectedLead.convertedAdvance.toLocaleString()}` : "—"],
+                  ["Unpaid Balance", selectedLead.convertedRemaining !== undefined ? `₹${selectedLead.convertedRemaining.toLocaleString()}` : "—"],
                   ["Status", selectedLead.status],
                   ["Converted Date", selectedLead.convertedAt ? new Date(selectedLead.convertedAt).toLocaleString() : (selectedLead.updatedAt ? new Date(selectedLead.updatedAt).toLocaleString() : "-")],
                 ].map(([label, value]) => (

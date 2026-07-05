@@ -117,6 +117,16 @@ const leadSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+
+    convertedAdvance: {
+      type: Number,
+      default: 0,
+    },
+
+    convertedRemaining: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,

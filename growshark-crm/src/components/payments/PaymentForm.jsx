@@ -1,17 +1,27 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Card, CardContent, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
+import logo from "../../assets/logo.png";
+import {
+  FaUser,
+  FaBriefcase,
+  FaRupeeSign,
+  FaCalendarAlt,
+  FaCreditCard,
+  FaFileAlt,
+  FaLaptopCode,
+} from "react-icons/fa";
 
 function PaymentForm({ payment, onSave, onClose }) {
   const [form, setForm] = useState({
     client: "",
     project: "",
     service: "Website",
-    total: 0,
-    paid: 0,
+    total: "",
+    paid: "",
     remaining: 0,
     method: "Cash",
     status: "Pending",
@@ -25,8 +35,8 @@ function PaymentForm({ payment, onSave, onClose }) {
         client: payment.client || "",
         project: payment.project || "",
         service: payment.service || "Website",
-        total: Number(payment.total) || 0,
-        paid: Number(payment.paid) || 0,
+        total: payment.total !== undefined && payment.total !== null ? payment.total : "",
+        paid: payment.paid !== undefined && payment.paid !== null ? payment.paid : "",
         remaining:
           Number(payment.remaining) ||
           (Number(payment.total) || 0) - (Number(payment.paid) || 0),
@@ -40,8 +50,8 @@ function PaymentForm({ payment, onSave, onClose }) {
         client: "",
         project: "",
         service: "Website",
-        total: 0,
-        paid: 0,
+        total: "",
+        paid: "",
         remaining: 0,
         method: "Cash",
         status: "Pending",
@@ -53,12 +63,16 @@ function PaymentForm({ payment, onSave, onClose }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    let val = value;
+    if (name === "total" || name === "paid") {
+      val = value === "" ? "" : Number(value);
+    }
     const updated = {
       ...form,
-      [name]: name === "total" || name === "paid" ? Number(value) : value,
+      [name]: val,
     };
-    const total = name === "total" ? Number(value) : Number(updated.total);
-    const paid = name === "paid" ? Number(value) : Number(updated.paid);
+    const total = Number(updated.total) || 0;
+    const paid = Number(updated.paid) || 0;
     updated.remaining = Math.max(total - paid, 0);
     if (paid >= total && total > 0) updated.status = "Paid";
     else if (paid > 0) updated.status = "Partial";
@@ -73,9 +87,9 @@ function PaymentForm({ payment, onSave, onClose }) {
       client: form.client,
       project: form.project,
       service: form.service,
-      total: Number(form.total),
-      paid: Number(form.paid),
-      remaining: Number(form.remaining),
+      total: Number(form.total) || 0,
+      paid: Number(form.paid) || 0,
+      remaining: Number(form.remaining) || 0,
       method: form.method,
       status: form.status,
       date: form.date,
@@ -86,168 +100,227 @@ function PaymentForm({ payment, onSave, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-      <Card className="w-full max-w-2xl shadow-card border border-border rounded-xl max-h-[90vh] overflow-y-auto">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <CardTitle className="text-xl font-bold text-foreground">
-            {payment ? "Edit Payment" : "Add New Payment"}
-          </CardTitle>
+      <Card className="w-full max-w-2xl shadow-2xl border border-border rounded-2xl max-h-[90vh] overflow-hidden flex flex-col bg-card">
+        
+        {/* Header Block with Logo & Branding */}
+        <div className="relative p-6 pb-4 border-b border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src={logo} alt="GrowSharks Logo" className="h-10 w-auto object-contain" />
+            <div>
+              <CardTitle className="text-xl font-bold text-foreground">
+                {payment ? "Edit Payment Record" : "Add New Payment"}
+              </CardTitle>
+              <p className="text-xs text-muted-foreground mt-0.5 font-medium">GrowSharks Accounts & Ledger</p>
+            </div>
+          </div>
+          
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700"
+            type="button"
+            className="text-muted-foreground hover:text-foreground transition-colors p-2 rounded-xl hover:bg-muted/80 border border-transparent hover:border-border"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="mb-1.5 text-foreground">Client Name *</Label>
-                <Input
-                  name="client"
-                  value={form.client}
-                  onChange={handleChange}
-                  placeholder="Enter client name"
-                  className="border-border bg-background"
-                  required
-                />
-              </div>
-              <div>
-                <Label className="mb-1.5 text-foreground">Project Name *</Label>
-                <Input
-                  name="project"
-                  value={form.project}
-                  onChange={handleChange}
-                  placeholder="Enter project name"
-                  className="border-border bg-background"
-                  required
-                />
-              </div>
-            </div>
+        </div>
 
-            <div>
-              <Label className="mb-1.5 text-foreground">Service</Label>
-              <select
-                name="service"
-                value={form.service}
-                onChange={handleChange}
-                className="flex h-10 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
-              >
-                <option>Website</option>
-                <option>Software</option>
-                <option>SEO</option>
-                <option>Marketing</option>
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="mb-1.5 text-foreground">Total Amount *</Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">₹</span>
+        <CardContent className="p-6 overflow-y-auto space-y-6 flex-1">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            
+            {/* Section 1: Client & Project Details */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/40 pb-1">
+                Project Information
+              </h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaUser className="text-muted-foreground h-3.5 w-3.5" /> Client Name *
+                  </Label>
                   <Input
-                    type="number"
-                    name="total"
-                    value={form.total}
+                    name="client"
+                    value={form.client}
                     onChange={handleChange}
-                    placeholder="0"
-                    className="border-border bg-background pl-7"
+                    placeholder="Enter client name"
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card"
                     required
-                    min="0"
                   />
                 </div>
-              </div>
-              <div>
-                <Label className="mb-1.5 text-foreground">Paid Amount *</Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">₹</span>
+                
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaBriefcase className="text-muted-foreground h-3.5 w-3.5" /> Project Name *
+                  </Label>
                   <Input
-                    type="number"
-                    name="paid"
-                    value={form.paid}
+                    name="project"
+                    value={form.project}
                     onChange={handleChange}
-                    placeholder="0"
-                    className="border-border bg-background pl-7"
+                    placeholder="Enter project name"
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card"
                     required
-                    min="0"
                   />
                 </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="mb-1.5 text-foreground">Remaining</Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">₹</span>
-                  <Input
-                    value={form.remaining}
-                    readOnly
-                    className="border-border bg-background pl-7 opacity-60 cursor-not-allowed"
-                  />
-                </div>
-              </div>
-              <div>
-                <Label className="mb-1.5 text-foreground">Status</Label>
-                <Input
-                  value={form.status}
-                  readOnly
-                  className="border-border bg-background opacity-60 cursor-not-allowed"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="mb-1.5 text-foreground">Payment Method</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <FaLaptopCode className="text-muted-foreground h-3.5 w-3.5" /> Service / Project Type
+                </Label>
                 <select
-                  name="method"
-                  value={form.method}
+                  name="service"
+                  value={form.service}
                   onChange={handleChange}
-                  className="flex h-10 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
+                  className="flex h-10 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
                 >
-                  <option>Cash</option>
-                  <option>Bank Transfer</option>
-                  <option>UPI</option>
-                  <option>Cheque</option>
+                  <option>Website</option>
+                  <option>Software</option>
+                  <option>SEO</option>
+                  <option>Marketing</option>
                 </select>
               </div>
-              <div>
-                <Label className="mb-1.5 text-foreground">Date</Label>
-                <Input
-                  type="date"
-                  name="date"
-                  value={form.date}
+            </div>
+
+            {/* Section 2: Financial Breakdown & Real-time Calculator */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/40 pb-1">
+                Financials
+              </h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Total Amount *
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
+                    <Input
+                      type="number"
+                      name="total"
+                      value={form.total}
+                      onChange={handleChange}
+                      placeholder="0"
+                      className="pl-7 rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card font-medium"
+                      required
+                      min="0"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Paid Amount *
+                  </Label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
+                    <Input
+                      type="number"
+                      name="paid"
+                      value={form.paid}
+                      onChange={handleChange}
+                      placeholder="0"
+                      className="pl-7 rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card font-medium"
+                      required
+                      min="0"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Financial Overview Panel */}
+              <div className="bg-muted/40 border border-border/60 rounded-xl p-4 grid grid-cols-2 gap-4">
+                <div className="space-y-1 border-r border-border/40">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Remaining Balance</p>
+                  <p className={`text-lg font-bold tracking-tight ${form.remaining > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                    ₹{Number(form.remaining || 0).toLocaleString()}
+                  </p>
+                </div>
+                <div className="space-y-1 pl-2">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Payment Status</p>
+                  <div className="pt-0.5">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                      form.status === "Paid"
+                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/25"
+                        : form.status === "Partial"
+                        ? "bg-amber-500/10 text-amber-600 border-amber-500/25"
+                        : "bg-danger/10 text-danger border-danger/25"
+                    }`}>
+                      {form.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Date, Method, & Notes */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/40 pb-1">
+                Transaction Settings
+              </h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaCreditCard className="text-muted-foreground h-3.5 w-3.5" /> Payment Method
+                  </Label>
+                  <select
+                    name="method"
+                    value={form.method}
+                    onChange={handleChange}
+                    className="flex h-10 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
+                  >
+                    <option>Cash</option>
+                    <option>Bank Transfer</option>
+                    <option>UPI</option>
+                    <option>Cheque</option>
+                  </select>
+                </div>
+                
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FaCalendarAlt className="text-muted-foreground h-3.5 w-3.5" /> Date Added
+                  </Label>
+                  <Input
+                    type="date"
+                    name="date"
+                    value={form.date}
+                    onChange={handleChange}
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <FaFileAlt className="text-muted-foreground h-3.5 w-3.5" /> Notes
+                </Label>
+                <Textarea
+                  name="notes"
+                  value={form.notes}
                   onChange={handleChange}
-                  className="border-border bg-background"
+                  placeholder="Record any transaction details or check numbers..."
+                  rows={3}
+                  className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card text-foreground"
                 />
               </div>
             </div>
 
-            <div>
-              <Label className="mb-1.5 text-foreground">Notes</Label>
-              <Textarea
-                name="notes"
-                value={form.notes}
-                onChange={handleChange}
-                placeholder="Add any additional notes..."
-                rows={3}
-                className="border-border bg-background"
-              />
-            </div>
-
+            {/* Form Footer Action Buttons */}
             <div className="flex justify-end gap-3 pt-4 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
                 onClick={onClose}
-                className="border-border"
+                className="rounded-xl border-border hover:bg-muted/80 text-muted-foreground hover:text-foreground text-sm font-medium px-4 h-10 transition-colors"
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="default">
+              <Button 
+                type="submit" 
+                variant="default"
+                className="rounded-xl bg-primary hover:bg-primary/95 text-white font-medium text-sm px-5 h-10 transition-all shadow-md shadow-primary/10 hover:scale-[1.02] active:scale-[0.98]"
+              >
                 {payment ? "Update Payment" : "Save Payment"}
               </Button>
             </div>

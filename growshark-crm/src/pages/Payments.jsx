@@ -8,6 +8,7 @@ import { downloadPaymentInvoice } from "../utils/invoicePdf";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card } from "../components/ui/card";
+import { FaGlobe, FaLaptopCode, FaSearch, FaBullhorn } from "react-icons/fa";
 
 function Payments() {
   const [payments, setPayments] = useState([]);
@@ -110,6 +111,24 @@ function Payments() {
     status: p.status, date: p.date ? new Date(p.date).toISOString().split("T")[0] : "", notes: p.notes,
   }));
 
+  const serviceStats = (payments || []).reduce(
+    (acc, p) => {
+      const s = p.service || "Website";
+      const paid = Number(p.paid || 0);
+      if (acc[s] !== undefined) {
+        acc[s].amount += paid;
+        acc[s].count += 1;
+      }
+      return acc;
+    },
+    {
+      Website: { amount: 0, count: 0 },
+      Software: { amount: 0, count: 0 },
+      SEO: { amount: 0, count: 0 },
+      Marketing: { amount: 0, count: 0 },
+    }
+  );
+
   return (
     <MainLayout>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -118,6 +137,64 @@ function Payments() {
           <p className="text-muted-foreground mt-1 text-sm">Track all payment transactions.</p>
         </div>
         <Button onClick={() => { setEditingPayment(null); setShowForm(true); }} className="shadow-lg whitespace-nowrap">+ Add Payment</Button>
+      </div>
+
+      {/* KPI Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {[
+          {
+            title: "Website Projects",
+            amount: serviceStats.Website.amount,
+            count: serviceStats.Website.count,
+            color: "#06B6D4", // cyan-500
+            icon: <FaGlobe size={20} />,
+            bgLight: "bg-cyan-500/10",
+          },
+          {
+            title: "Software Projects",
+            amount: serviceStats.Software.amount,
+            count: serviceStats.Software.count,
+            color: "#F97316", // orange-500
+            icon: <FaLaptopCode size={20} />,
+            bgLight: "bg-orange-500/10",
+          },
+          {
+            title: "SEO Projects",
+            amount: serviceStats.SEO.amount,
+            count: serviceStats.SEO.count,
+            color: "#10B981", // emerald-500
+            icon: <FaSearch size={20} />,
+            bgLight: "bg-emerald-500/10",
+          },
+          {
+            title: "Marketing Projects",
+            amount: serviceStats.Marketing.amount,
+            count: serviceStats.Marketing.count,
+            color: "#EC4899", // pink-500
+            icon: <FaBullhorn size={20} />,
+            bgLight: "bg-pink-500/10",
+          },
+        ].map((item) => (
+          <Card key={item.title} className="p-5 border border-border shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 bg-card">
+            <div className="flex justify-between items-start">
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{item.title}</p>
+                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                  ₹{item.amount.toLocaleString("en-IN")}
+                </h3>
+                <p className="text-[10px] font-semibold text-muted-foreground">
+                  {item.count} {item.count === 1 ? "transaction" : "transactions"}
+                </p>
+              </div>
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.bgLight}`}
+                style={{ color: item.color }}
+              >
+                {item.icon}
+              </div>
+            </div>
+          </Card>
+        ))}
       </div>
 
       <Card className="p-4 mb-6">
