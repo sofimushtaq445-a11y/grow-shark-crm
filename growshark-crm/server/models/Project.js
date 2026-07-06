@@ -54,6 +54,26 @@ const projectSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    requirements: {
+      type: String,
+      default: "",
+    },
+
+    advance: {
+      type: Number,
+      default: 0,
+    },
+
+    remaining: {
+      type: Number,
+      default: 0,
+    },
+
+    communicationLogs: {
+      type: [mongoose.Schema.Types.Mixed],
+      default: [],
+    },
   },
   {
     timestamps: true,

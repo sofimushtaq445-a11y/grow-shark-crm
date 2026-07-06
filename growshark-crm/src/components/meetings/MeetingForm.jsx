@@ -4,6 +4,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
+import logo from "../../assets/logo.png";
 
 const REMINDER_OPTIONS = [
   { value: "1", label: "1 Min Before" },
@@ -51,11 +52,9 @@ function MeetingForm({ meeting, onSave, onClose }) {
     <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
       <Card className="w-full max-w-3xl shadow-card border border-border rounded-xl max-h-[90vh] overflow-y-auto">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/10 p-2 rounded-xl">
-              <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl overflow-hidden shadow-md border border-border bg-card p-1 flex-shrink-0">
+              <img src={logo} alt="GrowSharks" className="w-full h-full object-cover rounded-lg" />
             </div>
             <div>
               <CardTitle className="text-xl font-bold text-foreground">

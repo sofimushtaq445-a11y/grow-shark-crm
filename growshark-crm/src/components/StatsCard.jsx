@@ -1,6 +1,13 @@
+import { motion } from "framer-motion";
+
 function StatsCard({ title, value, color }) {
   return (
-    <div className="bg-card rounded-xl shadow-card border border-border p-4 sm:p-5 hover:shadow-card-hover transition-all duration-200">
+    <motion.div
+      whileHover={{ y: -4, scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      className="bg-card rounded-xl shadow-card border border-border p-4 sm:p-5 hover:shadow-card-hover transition-all duration-200 cursor-pointer"
+    >
       <div className="flex items-center justify-between">
         <div>
           <p className="text-muted-foreground text-xs font-medium">{title}</p>
@@ -10,7 +17,7 @@ function StatsCard({ title, value, color }) {
           <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

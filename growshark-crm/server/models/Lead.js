@@ -127,6 +127,11 @@ const leadSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+
+    projectStatus: {
+      type: String,
+      default: "In Progress",
+    },
   },
   {
     timestamps: true,

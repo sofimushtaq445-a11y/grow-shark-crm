@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { Label } from "../components/ui/label";
 import { cn } from "../lib/utils";
 import { FaCalendarAlt, FaPhoneAlt, FaCheckCircle, FaTimesCircle, FaClock, FaExclamationTriangle, FaUser, FaPhone, FaCogs } from "react-icons/fa";
+import logo from "../assets/logo.png";
 
 function Meetings() {
   const location = useLocation();
@@ -30,6 +31,8 @@ function Meetings() {
   const [conversionForm, setConversionForm] = useState({ requirements: "", deadline: "", budget: "" });
   const [showFollowupForm, setShowFollowupForm] = useState(false);
   const [followupForm, setFollowupForm] = useState({ company: "", contact: "", phone: "", email: "", service: "Website", followUp: "" });
+  const [convertingMeeting, setConvertingMeeting] = useState(null);
+  const [meetingConversionForm, setMeetingConversionForm] = useState({ clientName: "", company: "", type: "Website", deadline: "", requirements: "", budget: "", advance: "", remaining: 0, logType: "Meeting", logDate: new Date().toISOString().split("T")[0], logNotes: "" });
 
   const { activeAlarms, dismissAlarm } = useMeetingAlarms(meetings);
 
@@ -74,21 +77,69 @@ function Meetings() {
     catch (error) { alert(error.response?.data?.message || "Failed to delete meeting"); }
   };
 
-  const convertMeeting = async (meeting) => {
-    const service = prompt("Convert to:\nwebsite\nsoftware\nseo\nmarketing");
-    if (!service) return;
-    let finalType = "";
-    switch (service.toLowerCase()) {
-      case "website": finalType = "Website"; break;
-      case "software": finalType = "Software"; break;
-      case "seo": finalType = "SEO"; break;
-      case "marketing": finalType = "Marketing"; break;
-      default: alert("Invalid service."); return;
+  const convertMeeting = (meeting) => {
+    setConvertingMeeting(meeting);
+    setMeetingConversionForm({
+      clientName: meeting.client || meeting.clientName || "Unknown",
+      company: meeting.company || "",
+      type: "Website",
+      deadline: "",
+      requirements: meeting.notes || "",
+      budget: "",
+      advance: "",
+      remaining: 0,
+      logType: "Meeting",
+      logDate: new Date().toISOString().split("T")[0],
+      logNotes: `Meeting conducted on ${meeting.date || meeting.meetingDate || new Date().toLocaleDateString()}`
+    });
+  };
+
+  const handleMeetingConversionSubmit = async (e) => {
+    e.preventDefault();
+    if (!meetingConversionForm.clientName || !meetingConversionForm.type || !meetingConversionForm.deadline || !meetingConversionForm.budget) {
+      alert("Please fill all required fields.");
+      return;
     }
+
+    const budgetVal = Number(meetingConversionForm.budget) || 0;
+    const advanceVal = Number(meetingConversionForm.advance) || 0;
+    const remainingVal = budgetVal - advanceVal;
+
+    const logs = [];
+    if (meetingConversionForm.logNotes) {
+      logs.push({
+        type: meetingConversionForm.logType,
+        date: meetingConversionForm.logDate,
+        notes: meetingConversionForm.logNotes,
+      });
+    }
+
     try {
-      await createProject({ clientName: meeting.client || meeting.clientName || "Unknown", company: meeting.company || "", projectName: "New project from meeting", type: finalType, status: "Pending", budget: 0, description: meeting.notes || "" });
-      alert("Meeting converted to Project!");
-    } catch (error) { alert(error.response?.data?.message || "Failed to convert meeting"); }
+      await createProject({
+        clientName: meetingConversionForm.clientName,
+        company: meetingConversionForm.company,
+        projectName: `${meetingConversionForm.type} Project`,
+        type: meetingConversionForm.type,
+        status: "In Progress",
+        budget: budgetVal,
+        advance: advanceVal,
+        remaining: remainingVal,
+        deadline: meetingConversionForm.deadline,
+        description: meetingConversionForm.requirements,
+        requirements: meetingConversionForm.requirements,
+        communicationLogs: logs,
+      });
+
+      if (convertingMeeting._id) {
+        await updateMeeting(convertingMeeting._id, { status: "Completed" });
+      }
+
+      alert("Meeting successfully converted to Project!");
+      setConvertingMeeting(null);
+      fetchAll();
+    } catch (error) {
+      alert(error.response?.data?.message || "Failed to convert meeting");
+    }
   };
 
   const handleConvert = async () => {
@@ -265,6 +316,187 @@ function Meetings() {
 
       {showForm && <MeetingForm meeting={editingMeeting} onSave={saveMeeting} onClose={() => { setShowForm(false); setEditingMeeting(null); }} />}
       {selectedMeeting && <MeetingDetails meeting={selectedMeeting} onClose={() => setSelectedMeeting(null)} />}
+
+      {convertingMeeting && (
+        <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
+          <Card className="w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl overflow-hidden shadow-md border border-border bg-card p-1 flex-shrink-0">
+                  <img src={logo} alt="GrowSharks" className="w-full h-full object-cover rounded-lg" />
+                </div>
+                <div>
+                  <CardTitle className="text-xl font-bold text-foreground">Convert Meeting to Project</CardTitle>
+                  <p className="text-xs text-muted-foreground">Setup project settings, financial values and initial logs</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleMeetingConversionSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="conv-client">Client Name *</Label>
+                    <Input
+                      id="conv-client"
+                      value={meetingConversionForm.clientName}
+                      onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, clientName: e.target.value })}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="conv-company">Company Name</Label>
+                    <Input
+                      id="conv-company"
+                      value={meetingConversionForm.company}
+                      onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, company: e.target.value })}
+                      placeholder="Company"
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="conv-type">Service Type *</Label>
+                    <select
+                      id="conv-type"
+                      value={meetingConversionForm.type}
+                      onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, type: e.target.value })}
+                      className="w-full border border-border bg-background text-foreground rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring mt-1"
+                    >
+                      <option>Website</option>
+                      <option>Software</option>
+                      <option>SEO</option>
+                      <option>Marketing</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="conv-deadline">Project Deadline *</Label>
+                    <Input
+                      id="conv-deadline"
+                      type="date"
+                      value={meetingConversionForm.deadline}
+                      onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, deadline: e.target.value })}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="conv-budget">Total Budget (₹) *</Label>
+                    <Input
+                      id="conv-budget"
+                      type="number"
+                      placeholder="Budget"
+                      value={meetingConversionForm.budget}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMeetingConversionForm({
+                          ...meetingConversionForm,
+                          budget: val,
+                          remaining: (Number(val) || 0) - (Number(meetingConversionForm.advance) || 0)
+                        });
+                      }}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="conv-advance">Advance Payment (₹)</Label>
+                    <Input
+                      id="conv-advance"
+                      type="number"
+                      placeholder="Advance"
+                      value={meetingConversionForm.advance}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMeetingConversionForm({
+                          ...meetingConversionForm,
+                          advance: val,
+                          remaining: (Number(meetingConversionForm.budget) || 0) - (Number(val) || 0)
+                        });
+                      }}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="conv-remaining">Remaining Balance (₹)</Label>
+                    <Input
+                      id="conv-remaining"
+                      type="text"
+                      value={`₹ ${meetingConversionForm.remaining.toLocaleString("en-IN")}`}
+                      disabled
+                      className="mt-1 bg-muted border-border cursor-not-allowed font-semibold text-primary"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="conv-requirements">Project Requirements</Label>
+                  <textarea
+                    id="conv-requirements"
+                    rows={3}
+                    placeholder="Describe the requirements and scope..."
+                    value={meetingConversionForm.requirements}
+                    onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, requirements: e.target.value })}
+                    className="w-full border border-border bg-background text-foreground p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm resize-none mt-1"
+                  />
+                </div>
+
+                <div className="border-t border-border pt-4 mt-2">
+                  <h3 className="text-sm font-bold text-foreground mb-3">Add Initial Communication Log</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="conv-log-type">Log Type</Label>
+                      <select
+                        id="conv-log-type"
+                        value={meetingConversionForm.logType}
+                        onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, logType: e.target.value })}
+                        className="w-full border border-border bg-background text-foreground rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring mt-1"
+                      >
+                        <option>Meeting</option>
+                        <option>Call</option>
+                        <option>Email</option>
+                        <option>WhatsApp</option>
+                        <option>SMS</option>
+                      </select>
+                    </div>
+                    <div>
+                      <Label htmlFor="conv-log-date">Log Date</Label>
+                      <Input
+                        id="conv-log-date"
+                        type="date"
+                        value={meetingConversionForm.logDate}
+                        onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, logDate: e.target.value })}
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-3">
+                    <Label htmlFor="conv-log-notes">Log Summary / Notes</Label>
+                    <textarea
+                      id="conv-log-notes"
+                      rows={2}
+                      placeholder="Notes about the discussion..."
+                      value={meetingConversionForm.logNotes}
+                      onChange={(e) => setMeetingConversionForm({ ...meetingConversionForm, logNotes: e.target.value })}
+                      className="w-full border border-border bg-background text-foreground p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm resize-none mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <Button type="button" variant="outline" onClick={() => setConvertingMeeting(null)}>Cancel</Button>
+                  <Button type="submit" className="bg-green-600 hover:bg-green-700">Convert & Save Project</Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {convertingLead && (
         <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">

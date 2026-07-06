@@ -4,6 +4,7 @@ import Sidebar from "../components/Sidebar";
 import NotificationBell from "../components/NotificationBell";
 import { FaSun, FaMoon, FaPlus, FaChevronDown, FaUsers, FaLaptopCode, FaCalendarAlt, FaTicketAlt, FaFileInvoice } from "react-icons/fa";
 import { useTheme } from "../context/ThemeContext";
+import { motion, AnimatePresence } from "framer-motion";
 
 function MainLayout({ children }) {
   const { dark, toggleTheme } = useTheme();
@@ -30,56 +31,68 @@ function MainLayout({ children }) {
                 <FaChevronDown className={`text-[8px] transition-transform duration-200 ${quickActionsOpen ? "rotate-180" : ""}`} />
               </button>
               
-              {quickActionsOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setQuickActionsOpen(false)}
-                  />
-                  <div className="absolute left-0 mt-2 w-56 rounded-xl bg-card border border-border shadow-elevation-3 z-20 py-1.5 focus:outline-none animate-in fade-in duration-100">
-                    <Link
-                      to="/leads?action=add-lead"
+              <AnimatePresence>
+                {quickActionsOpen && (
+                  <>
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.15 }}
+                      className="fixed inset-0 z-10"
                       onClick={() => setQuickActionsOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: -8 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: -8 }}
+                      transition={{ type: "spring", duration: 0.25, bounce: 0 }}
+                      className="absolute left-0 mt-2 w-56 rounded-xl bg-card border border-border shadow-elevation-3 z-20 py-1.5 focus:outline-none origin-top-left"
                     >
-                      <FaUsers className="text-muted-foreground w-4" />
-                      <span>Add New Lead</span>
-                    </Link>
-                    <Link
-                      to="/leads?action=add-project"
-                      onClick={() => setQuickActionsOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
-                    >
-                      <FaLaptopCode className="text-muted-foreground w-4" />
-                      <span>Add New Project</span>
-                    </Link>
-                    <Link
-                      to="/meetings?action=schedule-meeting"
-                      onClick={() => setQuickActionsOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
-                    >
-                      <FaCalendarAlt className="text-muted-foreground w-4" />
-                      <span>Schedule Meeting</span>
-                    </Link>
-                    <Link
-                      to="/tickets?action=create-ticket"
-                      onClick={() => setQuickActionsOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
-                    >
-                      <FaTicketAlt className="text-muted-foreground w-4" />
-                      <span>Create Support Ticket</span>
-                    </Link>
-                    <Link
-                      to="/invoices"
-                      onClick={() => setQuickActionsOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
-                    >
-                      <FaFileInvoice className="text-muted-foreground w-4" />
-                      <span>Generate Invoice</span>
-                    </Link>
-                  </div>
-                </>
-              )}
+                      <Link
+                        to="/leads?action=add-lead"
+                        onClick={() => setQuickActionsOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
+                      >
+                        <FaUsers className="text-muted-foreground w-4" />
+                        <span>Add New Lead</span>
+                      </Link>
+                      <Link
+                        to="/leads?action=add-project"
+                        onClick={() => setQuickActionsOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
+                      >
+                        <FaLaptopCode className="text-muted-foreground w-4" />
+                        <span>Add New Project</span>
+                      </Link>
+                      <Link
+                        to="/meetings?action=schedule-meeting"
+                        onClick={() => setQuickActionsOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
+                      >
+                        <FaCalendarAlt className="text-muted-foreground w-4" />
+                        <span>Schedule Meeting</span>
+                      </Link>
+                      <Link
+                        to="/tickets?action=create-ticket"
+                        onClick={() => setQuickActionsOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
+                      >
+                        <FaTicketAlt className="text-muted-foreground w-4" />
+                        <span>Create Support Ticket</span>
+                      </Link>
+                      <Link
+                        to="/invoices"
+                        onClick={() => setQuickActionsOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-card-foreground hover:bg-surface-variant hover:text-primary transition-colors"
+                      >
+                        <FaFileInvoice className="text-muted-foreground w-4" />
+                        <span>Generate Invoice</span>
+                      </Link>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
@@ -88,7 +101,7 @@ function MainLayout({ children }) {
             <NotificationBell />
             <button
               onClick={toggleTheme}
-              className="w-9 h-9 rounded-lg bg-surface-variant border border-border flex items-center justify-center text-muted-foreground hover:text-card-foreground hover:bg-surface transition-all"
+              className="w-9 h-9 rounded-lg bg-surface-variant border border-border flex items-center justify-center text-muted-foreground hover:text-card-foreground hover:bg-surface transition-all active:scale-95"
             >
               {dark ? <FaSun className="text-xs" /> : <FaMoon className="text-xs" />}
             </button>
@@ -98,9 +111,15 @@ function MainLayout({ children }) {
           </div>
         </header>
 
-        {/* Page Content */}
+        {/* Page Content with animated transition */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          {children}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {children}
+          </motion.div>
         </main>
       </div>
     </div>

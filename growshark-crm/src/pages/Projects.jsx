@@ -40,7 +40,7 @@ function Projects() {
               serviceType: l.serviceType || l.service || l.projectType || "-",
               budget: l.convertedBudget || l.budget || 0,
               deadline: l.convertedDeadline || l.deadline || null,
-              status: "In Progress",
+              status: l.projectStatus || "In Progress",
               source: "lead",
               requirements: l.convertedRequirements || l.requirements || "",
               phone: l.phone || "",
@@ -61,9 +61,13 @@ function Projects() {
             project: p.projectName || p.project || "Project",
             serviceType: p.type || "-",
             budget: p.budget || 0,
+            advance: p.advance || 0,
+            remaining: p.remaining || 0,
             deadline: p.deadline || null,
             status: p.status || "Pending",
             source: "backend",
+            requirements: p.requirements || p.description || "",
+            communicationLogs: p.communicationLogs || [],
           });
         });
       }
@@ -385,7 +389,9 @@ function Projects() {
                 ["Project", selectedProject.project],
                 ["Service Type", selectedProject.serviceType],
                 ["Requirements", selectedProject.requirements || "-"],
-                ["Budget", selectedProject.budget ? `₹${selectedProject.budget.toLocaleString()}` : "-"],
+                ["Budget", selectedProject.budget ? `₹${selectedProject.budget.toLocaleString("en-IN")}` : "-"],
+                ["Advance Payment", selectedProject.advance ? `₹${selectedProject.advance.toLocaleString("en-IN")}` : "-"],
+                ["Remaining Payment", selectedProject.remaining ? `₹${selectedProject.remaining.toLocaleString("en-IN")}` : "-"],
                 ["Deadline", selectedProject.deadline ? new Date(selectedProject.deadline).toLocaleDateString() : "Not set"],
                 ["Status", selectedProject.status],
                 ["Source", selectedProject.source === "lead" ? "Converted Lead" : selectedProject.source === "backend" ? "Backend API" : "Local Storage"],
@@ -398,6 +404,23 @@ function Projects() {
                 </div>
               ))}
             </div>
+
+            {selectedProject.communicationLogs && selectedProject.communicationLogs.length > 0 && (
+              <div className="mt-5 border-t border-border pt-4">
+                <h3 className="text-sm font-bold text-foreground mb-3">Communication Logs</h3>
+                <div className="space-y-3 max-h-48 overflow-y-auto pr-1">
+                  {selectedProject.communicationLogs.map((log, i) => (
+                    <div key={i} className="bg-surface-variant p-2.5 rounded-lg border border-border text-xs">
+                      <div className="flex justify-between text-muted-foreground font-semibold mb-1">
+                        <span>{log.type}</span>
+                        <span>{log.date ? new Date(log.date).toLocaleDateString() : ""}</span>
+                      </div>
+                      <p className="text-foreground leading-relaxed mt-1">{log.notes}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {selectedProject.deadline && (
               <Card className="mt-4 p-3 bg-surface-variant">
