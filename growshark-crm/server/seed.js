@@ -3,7 +3,9 @@ import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
 import User from "./models/User.js";
 
-dotenv.config();
+import path from "path";
+
+dotenv.config({ path: path.resolve("server/.env") });
 
 const seedUsers = async () => {
   try {
@@ -13,8 +15,8 @@ const seedUsers = async () => {
     const accounts = [
       {
         name: "Admin",
-        email: "admin@growsharks.com",
-        password: "admin123",
+        email: "growsharksworld@gmail.com",
+        password: "umair@admin01",
         role: "admin",
         department: "Management",
         phone: "1234567890",
@@ -23,8 +25,8 @@ const seedUsers = async () => {
       },
       {
         name: "CTO",
-        email: "cto@growsharks.com",
-        password: "cto123",
+        email: "aalimaslam@pm.me",
+        password: "Aalim@cto01",
         role: "cto",
         department: "Engineering",
         phone: "1234567891",
@@ -33,8 +35,8 @@ const seedUsers = async () => {
       },
       {
         name: "Marketing Manager",
-        email: "marketing@growsharks.com",
-        password: "marketing123",
+        email: "musavir374@gmail.com",
+        password: "musavir@growsharks01",
         role: "marketing_manager",
         department: "Marketing",
         phone: "1234567892",
@@ -63,9 +65,9 @@ const seedUsers = async () => {
     }
 
     console.log("\nSeed accounts:");
-    console.log("  Admin:     admin@growsharks.com / admin123");
-    console.log("  CTO:       cto@growsharks.com / cto123");
-    console.log("  Marketing: marketing@growsharks.com / marketing123");
+    console.log("  Admin:     growsharksworld@gmail.com / umair@admin01");
+    console.log("  CTO:       aalimaslam@pm.me / Aalim@cto01");
+    console.log("  Marketing: musavir374@gmail.com / musavir@growsharks01");
     console.log("\nSeeding completed successfully!");
 
     mongoose.connection.close();
