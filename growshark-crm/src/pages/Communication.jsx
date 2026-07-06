@@ -9,6 +9,7 @@ import { Badge } from "../components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
 import { Textarea } from "../components/ui/textarea";
 import { cn } from "../lib/utils";
+import logo from "../assets/logo.png";
 
 function Communication() {
   const [communications, setCommunications] = useState(() => {
@@ -130,7 +131,18 @@ function Communication() {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <Card className="w-full max-w-lg shadow-2xl p-6">
-            <h2 className="text-xl font-bold mb-5 text-foreground">{editingCommunication ? "Edit" : "Add"} Communication</h2>
+            {/* Header Block with Logo & Branding */}
+            <div className="flex items-center gap-3 pb-4 border-b border-border mb-5">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-slate-800 flex items-center justify-center p-2 shadow-sm border border-blue-100 dark:border-slate-700">
+                <img src={logo} alt="GrowSharks Logo" className="h-10 w-auto object-contain" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-foreground">
+                  {editingCommunication ? "Edit" : "Add"} Communication
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">GrowSharks client touchpoints</p>
+              </div>
+            </div>
             <div className="space-y-4">
               <Input name="client" placeholder="Client Name" value={formData.client} onChange={handleChange} />
               <select name="type" value={formData.type} onChange={handleChange} className="w-full border border-border bg-transparent dark:text-white p-3 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-sm">

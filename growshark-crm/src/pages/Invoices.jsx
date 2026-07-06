@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import MainLayout from "../layout/MainLayout";
-import { getInvoices, createInvoice } from "../api/invoiceApi";
+import { getInvoices, createInvoice, deleteInvoice } from "../api/invoiceApi";
 import { downloadPaymentInvoice, COMPANY, createPdfDoc } from "../utils/invoicePdf";
 import { FaDownload, FaFileInvoice, FaPlus, FaTrash, FaEye } from "react-icons/fa";
 import { Button } from "../components/ui/button";
@@ -44,6 +44,17 @@ function Invoices() {
     }
   };
 
+  const handleDeleteInvoice = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this invoice?")) return;
+    try {
+      await deleteInvoice(id);
+      fetchInvoices();
+      alert("Invoice successfully deleted.");
+    } catch (error) {
+      alert(error.response?.data?.message || "Failed to delete invoice");
+    }
+  };
+
   const updateItem = (index, field, value) => {
     setItems((prev) => prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
   };
@@ -57,9 +68,46 @@ function Invoices() {
   const taxAmount = afterDiscount * (taxPercent / 100);
   const grandTotal = afterDiscount + taxAmount;
 
+  const getAmountClass = (amt, baseClass = "font-medium text-white") => {
+    const len = amt.toLocaleString("en-IN").length;
+    if (len > 14) return `${baseClass} text-[10px] sm:text-xs break-all text-right`;
+    if (len > 10) return `${baseClass} text-xs sm:text-sm text-right`;
+    return `${baseClass} text-sm text-right`;
+  };
+
+  const getGrandTotalClass = (amt) => {
+    const len = amt.toLocaleString("en-IN").length;
+    if (len > 14) return "text-sm sm:text-base font-bold break-all text-right";
+    if (len > 10) return "text-base sm:text-lg font-bold text-right";
+    return "text-xl sm:text-2xl font-extrabold text-right";
+  };
+
+  const renderAmount = (amt, isNegative = false, isGrandTotal = false, customBaseClass = null) => {
+    const rawStr = amt.toLocaleString("en-IN");
+    const defaultColor = isNegative ? "text-red-100" : "text-white";
+    const baseClass = customBaseClass 
+      ? customBaseClass 
+      : isGrandTotal 
+        ? getGrandTotalClass(amt)
+        : getAmountClass(amt, `font-medium ${defaultColor}`);
+        
+    const prefix = isNegative ? "-₹" : "₹";
+    const alignClass = customBaseClass && customBaseClass.includes("text-left") 
+      ? "text-left" 
+      : customBaseClass && customBaseClass.includes("text-center") 
+        ? "text-center" 
+        : "text-right";
+    
+    return <span className={`${baseClass} block ${alignClass} min-w-0`}>{prefix}{rawStr}</span>;
+  };
+
   const generateInvoice = async () => {
     if (!clientName.trim()) {
       alert("Please enter client name.");
+      return;
+    }
+    if (clientPhone && /[a-zA-Z]/.test(clientPhone)) {
+      alert("Mobile number can only contain numbers.");
       return;
     }
     try {
@@ -85,7 +133,21 @@ function Invoices() {
 
       const savedInvoice = data.invoice;
       const invoiceDate = new Date(savedInvoice.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-      const doc = createPdfDoc(savedInvoice.invoiceNo, invoiceDate, { name: savedInvoice.clientName, email: savedInvoice.clientEmail, phone: savedInvoice.clientPhone, address: savedInvoice.clientAddress }, savedInvoice.items);
+      const doc = createPdfDoc(
+        savedInvoice.invoiceNo,
+        invoiceDate,
+        { name: savedInvoice.clientName, email: savedInvoice.clientEmail, phone: savedInvoice.clientPhone, address: savedInvoice.clientAddress },
+        savedInvoice.items,
+        {
+          subtotal: savedInvoice.subtotal,
+          discount: savedInvoice.discount,
+          discountAmount: savedInvoice.discountAmount,
+          taxPercent: savedInvoice.taxPercent,
+          taxAmount: savedInvoice.taxAmount,
+          grandTotal: savedInvoice.grandTotal,
+          notes: savedInvoice.notes,
+        }
+      );
       doc.save(`Invoice_${savedInvoice.invoiceNo}_${savedInvoice.clientName.replace(/\s+/g, "_")}.pdf`);
 
       setClientName("");
@@ -115,8 +177,10 @@ function Invoices() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6 mb-8">
-        <div className="lg:col-span-2">
+      <div className="grid lg:grid-cols-3 gap-6 items-start mb-8">
+        {/* Left Column: Form Settings and Table Items */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Card 1: Client Details */}
           <Card className="p-6">
             <h2 className="text-base font-bold text-foreground mb-5 flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-xs font-bold">1</span>
@@ -129,10 +193,108 @@ function Invoices() {
               <div><Label className="mb-1.5">Client Address</Label><Input type="text" value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} placeholder="City, State, Country" /></div>
             </div>
           </Card>
+
+          {/* Card 2: Invoice Items */}
+          <Card className="p-6">
+            <h2 className="text-base font-bold text-foreground mb-5 flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-xs font-bold">2</span>
+              Invoice Items
+            </h2>
+            <div className="space-y-3 mb-4">
+              <div className="hidden sm:grid grid-cols-12 gap-2 px-1">
+                <span className="col-span-3 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Service</span>
+                <span className="col-span-4 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
+                <span className="col-span-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Qty</span>
+                <span className="col-span-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Rate (₹)</span>
+                <span className="col-span-1"></span>
+              </div>
+              {items.map((item, index) => (
+                <div key={index} className="grid grid-cols-12 gap-2 items-center bg-surface-variant rounded-xl p-2.5">
+                  <div className="col-span-12 sm:col-span-3">
+                    <select
+                      value={item.service}
+                      onChange={(e) => updateItem(index, "service", e.target.value)}
+                      className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs ring-offset-background file:border-0 file:bg-transparent file:text-xs file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-foreground"
+                    >
+                      <option value="">Select Service...</option>
+                      <option value="Brand & Digital Experience">Brand & Digital Experience</option>
+                      <option value="Web/App Development">Web/App Development</option>
+                      <option value="SEO & Performance Growth">SEO & Performance Growth</option>
+                      <option value="Content/Media Production">Content/Media Production</option>
+                    </select>
+                  </div>
+                  <div className="col-span-12 sm:col-span-4">
+                    <Input type="text" value={item.description} onChange={(e) => updateItem(index, "description", e.target.value)} placeholder="Brief description" className="text-xs" />
+                  </div>
+                  <div className="col-span-4 sm:col-span-2">
+                    <Input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, "quantity", e.target.value)} className="text-xs text-center" />
+                  </div>
+                  <div className="col-span-4 sm:col-span-2">
+                    <Input type="number" min="0" value={item.rate} onChange={(e) => updateItem(index, "rate", e.target.value)} placeholder="0" className="text-xs text-center" />
+                  </div>
+                  <div className="col-span-4 sm:col-span-1 flex justify-center">
+                    <Button variant="ghost" size="sm" onClick={() => removeItem(index)} disabled={items.length <= 1} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-20 disabled:cursor-not-allowed">
+                      <FaTrash className="text-xs" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Button variant="ghost" size="sm" onClick={addItem} className="text-blue-600 dark:text-blue-400 hover:text-blue-700 gap-1.5">
+              <FaPlus className="text-[10px]" /> Add Line Item
+            </Button>
+          </Card>
+
+          {/* Card 3: Tax, Discount & Notes */}
+          <Card className="p-6">
+            <h2 className="text-base font-bold text-foreground mb-5 flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-xs font-bold">3</span>
+              Tax & Discount
+            </h2>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><Label className="mb-1.5">Discount (%)</Label><Input type="number" min="0" max="100" value={discount} onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)} /></div>
+                <div><Label className="mb-1.5">Tax (GST %)</Label><Input type="number" min="0" max="100" value={taxPercent} onChange={(e) => setTaxPercent(parseFloat(e.target.value) || 0)} /></div>
+              </div>
+              <div><Label className="mb-1.5">Notes / Remarks</Label><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="resize-none" /></div>
+            </div>
+          </Card>
         </div>
 
-        <div>
-          <Card className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-lg p-6 text-white h-full border-none">
+        {/* Right Column: Sticky Invoice Summary and Branding */}
+        <div className="lg:sticky lg:top-24 space-y-6 w-full">
+          {/* Summary Card */}
+          <Card className="bg-gradient-to-br from-blue-600 to-cyan-500 rounded-2xl shadow-lg p-6 text-white border-none">
+            <h2 className="text-base font-bold mb-5">Invoice Summary</h2>
+            <div className="space-y-3">
+              <div className="flex justify-between items-start text-sm opacity-90 gap-4">
+                <span className="whitespace-nowrap mt-0.5">Subtotal</span>
+                {renderAmount(subtotal)}
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between items-start text-sm text-red-200 gap-4">
+                  <span className="whitespace-nowrap mt-0.5">Discount ({discount}%)</span>
+                  {renderAmount(discountAmount, true)}
+                </div>
+              )}
+              <div className="flex justify-between items-start text-sm opacity-90 gap-4">
+                <span className="whitespace-nowrap mt-0.5">Tax (GST {taxPercent}%)</span>
+                {renderAmount(taxAmount)}
+              </div>
+              <div className="border-t border-white/30 pt-3 mt-3">
+                <div className="flex justify-between items-start gap-4">
+                  <span className="text-sm sm:text-base font-bold whitespace-nowrap mt-1">Grand Total</span>
+                  {renderAmount(grandTotal, false, true)}
+                </div>
+              </div>
+            </div>
+            <Button onClick={generateInvoice} className="w-full mt-5 bg-white text-blue-600 font-bold py-3 hover:bg-blue-50 shadow-lg">
+              <FaDownload className="mr-2" /> Generate & Download PDF
+            </Button>
+          </Card>
+
+          {/* Branding Card */}
+          <Card className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-lg p-6 text-white border-none">
             <h3 className="text-sm font-bold mb-4 opacity-90">GrowSharks</h3>
             <div className="space-y-2 text-xs text-slate-300">
               <p className="font-medium text-white">{COMPANY.name}</p>
@@ -143,91 +305,6 @@ function Invoices() {
             <div className="mt-4 pt-4 border-t border-slate-700">
               <p className="text-[10px] text-slate-500 italic">{COMPANY.tagline}</p>
             </div>
-          </Card>
-        </div>
-      </div>
-
-      <Card className="p-6 mb-8">
-            <h2 className="text-base font-bold text-foreground mb-5 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-xs font-bold">2</span>
-          Invoice Items
-        </h2>
-        <div className="space-y-3 mb-4">
-          <div className="hidden sm:grid grid-cols-12 gap-2 px-1">
-            <span className="col-span-3 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Service</span>
-            <span className="col-span-4 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Description</span>
-            <span className="col-span-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Qty</span>
-            <span className="col-span-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Rate (₹)</span>
-            <span className="col-span-1"></span>
-          </div>
-          {items.map((item, index) => (
-            <div key={index} className="grid grid-cols-12 gap-2 items-center bg-surface-variant rounded-xl p-2.5">
-              <div className="col-span-12 sm:col-span-3">
-                <Input type="text" value={item.service} onChange={(e) => updateItem(index, "service", e.target.value)} placeholder="Service name" className="text-xs" />
-              </div>
-              <div className="col-span-12 sm:col-span-4">
-                <Input type="text" value={item.description} onChange={(e) => updateItem(index, "description", e.target.value)} placeholder="Brief description" className="text-xs" />
-              </div>
-              <div className="col-span-4 sm:col-span-2">
-                <Input type="number" min="1" value={item.quantity} onChange={(e) => updateItem(index, "quantity", e.target.value)} className="text-xs text-center" />
-              </div>
-              <div className="col-span-4 sm:col-span-2">
-                <Input type="number" min="0" value={item.rate} onChange={(e) => updateItem(index, "rate", e.target.value)} placeholder="0" className="text-xs text-center" />
-              </div>
-              <div className="col-span-4 sm:col-span-1 flex justify-center">
-                <Button variant="ghost" size="sm" onClick={() => removeItem(index)} disabled={items.length <= 1} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-20 disabled:cursor-not-allowed">
-                  <FaTrash className="text-xs" />
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <Button variant="ghost" size="sm" onClick={addItem} className="text-blue-600 dark:text-blue-400 hover:text-blue-700 gap-1.5">
-          <FaPlus className="text-[10px]" /> Add Line Item
-        </Button>
-      </Card>
-
-      <div className="grid lg:grid-cols-3 gap-6 mb-8">
-        <Card className="p-6">
-            <h2 className="text-base font-bold text-foreground mb-5 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-xs font-bold">3</span>
-            Tax & Discount
-          </h2>
-          <div className="space-y-4">
-            <div><Label className="mb-1.5">Discount (%)</Label><Input type="number" min="0" max="100" value={discount} onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)} /></div>
-            <div><Label className="mb-1.5">Tax (GST %)</Label><Input type="number" min="0" max="100" value={taxPercent} onChange={(e) => setTaxPercent(parseFloat(e.target.value) || 0)} /></div>
-            <div><Label className="mb-1.5">Notes</Label><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="resize-none" /></div>
-          </div>
-        </Card>
-
-        <div className="lg:col-span-2">
-          <Card className="bg-gradient-to-br from-blue-600 to-cyan-500 rounded-2xl shadow-lg p-6 text-white border-none">
-            <h2 className="text-base font-bold mb-5">Invoice Summary</h2>
-            <div className="space-y-3">
-              <div className="flex justify-between text-sm opacity-90">
-                <span>Subtotal</span>
-                <span className="font-medium">₹{subtotal.toLocaleString("en-IN")}</span>
-              </div>
-              {discount > 0 && (
-                <div className="flex justify-between text-sm text-red-200">
-                  <span>Discount ({discount}%)</span>
-                  <span className="font-medium">-₹{discountAmount.toLocaleString("en-IN")}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm opacity-90">
-                <span>Tax (GST {taxPercent}%)</span>
-                <span className="font-medium">₹{taxAmount.toLocaleString("en-IN")}</span>
-              </div>
-              <div className="border-t border-white/30 pt-3 mt-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-lg font-bold">Grand Total</span>
-                  <span className="text-2xl font-extrabold">₹{grandTotal.toLocaleString("en-IN")}</span>
-                </div>
-              </div>
-            </div>
-            <Button onClick={generateInvoice} className="w-full mt-5 bg-white text-blue-600 font-bold py-3 hover:bg-blue-50 shadow-lg">
-              <FaDownload className="mr-2" /> Generate & Download PDF
-            </Button>
           </Card>
         </div>
       </div>
@@ -260,9 +337,14 @@ function Invoices() {
                       <TableCell className="p-4 font-medium text-sm text-foreground">{invoice.clientName}</TableCell>
                       <TableCell className="p-4 text-sm text-muted-foreground">{invoice.projectName || "-"}</TableCell>
                       <TableCell className="p-4 text-sm text-muted-foreground">{invoice.serviceType || "-"}</TableCell>
-                      <TableCell className="p-4 text-sm text-foreground">₹{invoice.subtotal?.toLocaleString("en-IN")}</TableCell>
-                      <TableCell className="p-4 text-sm text-muted-foreground">₹{invoice.taxAmount?.toLocaleString("en-IN")} ({invoice.taxPercent}%)</TableCell>
-                      <TableCell className="p-4 text-sm text-green-600 font-semibold">₹{invoice.grandTotal?.toLocaleString("en-IN")}</TableCell>
+                      <TableCell className="p-4">{renderAmount(invoice.subtotal || 0, false, false, "text-sm text-foreground text-left")}</TableCell>
+                      <TableCell className="p-4">
+                        <div className="flex flex-col gap-0.5">
+                          {renderAmount(invoice.taxAmount || 0, false, false, "text-sm text-muted-foreground text-left")}
+                          <span className="text-[10px] text-muted-foreground">({invoice.taxPercent}%)</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-4">{renderAmount(invoice.grandTotal || 0, false, false, "text-sm text-green-600 font-semibold text-left")}</TableCell>
                       <TableCell className="p-4">
                         <Badge className={cn("px-3 py-1 text-xs font-semibold rounded-full",
                           invoice.status === "Paid" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
@@ -272,11 +354,17 @@ function Invoices() {
                       </TableCell>
                       <TableCell className="p-4 text-center">
                         <div className="flex justify-center gap-1.5">
-                          <Button variant="ghost" size="sm" onClick={() => handlePreview(invoice)} className="bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 p-2 rounded-lg">
+                          <Button variant="ghost" size="sm" onClick={() => handlePreview(invoice)} className="bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
                             <FaEye className="text-xs" />
+                            <span className="hidden sm:inline text-xs font-semibold">Preview</span>
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => downloadPaymentInvoice(invoice)} className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 p-2 rounded-lg">
+                          <Button variant="ghost" size="sm" onClick={() => downloadPaymentInvoice(invoice)} className="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
                             <FaDownload className="text-xs" />
+                            <span className="hidden sm:inline text-xs font-semibold">Download</span>
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleDeleteInvoice(invoice._id)} className="bg-red-50 hover:bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                            <FaTrash className="text-xs" />
+                            <span className="hidden sm:inline text-xs font-semibold">Delete</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -324,9 +412,18 @@ function Invoices() {
               </div>
               <div className="bg-surface-variant rounded-xl p-4 mb-6">
                 <div className="grid grid-cols-3 gap-4 text-center">
-                  <div><p className="text-xs text-muted-foreground">Subtotal</p><p className="text-base sm:text-lg font-bold text-foreground">₹{preview.subtotal?.toLocaleString("en-IN")}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Tax ({preview.taxPercent}%)</p><p className="text-base sm:text-lg font-bold text-indigo-600">₹{preview.taxAmount?.toLocaleString("en-IN")}</p></div>
-                  <div><p className="text-xs text-green-600">Grand Total</p><p className="text-base sm:text-lg font-bold text-green-600">₹{preview.grandTotal?.toLocaleString("en-IN")}</p></div>
+                  <div className="flex flex-col items-center">
+                    <p className="text-xs text-muted-foreground mb-1">Subtotal</p>
+                    {renderAmount(preview.subtotal || 0, false, false, "text-base sm:text-lg font-bold text-foreground text-center")}
+                  </div>
+                  <div className="flex flex-col items-center">
+                    <p className="text-xs text-muted-foreground mb-1">Tax ({preview.taxPercent}%)</p>
+                    {renderAmount(preview.taxAmount || 0, false, false, "text-base sm:text-lg font-bold text-indigo-600 text-center")}
+                  </div>
+                  <div className="flex flex-col items-center">
+                    <p className="text-xs text-green-600 mb-1">Grand Total</p>
+                    {renderAmount(preview.grandTotal || 0, false, false, "text-base sm:text-lg font-bold text-green-600 text-center")}
+                  </div>
                 </div>
               </div>
               <p className="text-center text-sm text-muted-foreground italic">{COMPANY.tagline}</p>

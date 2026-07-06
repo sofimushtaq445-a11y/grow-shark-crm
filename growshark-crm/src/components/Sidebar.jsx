@@ -1,12 +1,10 @@
 import logo from "../assets/logo.png";
 import { NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FaHome, FaUsers, FaLaptopCode, FaCalendarAlt, FaMoneyBillWave, FaChartBar, FaUserTie, FaCog, FaSignOutAlt, FaFileInvoice, FaComments, FaTimes, FaBars, FaTicketAlt, FaCheckCircle, FaBell } from "react-icons/fa";
-import { useState } from "react";
+import { FaHome, FaUsers, FaLaptopCode, FaCalendarAlt, FaMoneyBillWave, FaChartBar, FaUserTie, FaCog, FaSignOutAlt, FaFileInvoice, FaComments, FaTimes, FaTicketAlt, FaCheckCircle, FaBell } from "react-icons/fa";
 
-function Sidebar() {
+function Sidebar({ mobileOpen, setMobileOpen }) {
   const navigate = useNavigate();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const role = localStorage.getItem("crm_role");
   const name = localStorage.getItem("crm_name");
 
@@ -84,10 +82,6 @@ function Sidebar() {
 
   return (
     <>
-      <button onClick={() => setMobileOpen(true)} className="fixed top-4 left-4 z-40 lg:hidden bg-primary text-white p-3 rounded-lg shadow-elevation-2 active:scale-95 transition-all">
-        <FaBars className="text-xl" />
-      </button>
-
       <AnimatePresence>
         {mobileOpen && (
           <>
@@ -96,7 +90,9 @@ function Sidebar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+              className="fixed inset-0 bg-black/40 z-40 lg:hidden cursor-pointer"
+              role="button"
+              aria-label="Close sidebar"
               onClick={() => setMobileOpen(false)}
             />
 
@@ -105,7 +101,7 @@ function Sidebar() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-              className="fixed left-0 top-0 h-screen w-72 bg-card border-r border-border flex flex-col z-50 lg:hidden shadow-elevation-4"
+              className="fixed left-0 top-0 h-[100dvh] w-72 bg-card border-r border-border flex flex-col z-50 lg:hidden shadow-elevation-4"
             >
               <button onClick={() => setMobileOpen(false)} className="absolute top-4 right-4 text-muted-foreground hover:text-card-foreground p-1">
                 <FaTimes className="text-xl" />
@@ -117,7 +113,7 @@ function Sidebar() {
       </AnimatePresence>
 
       {/* Desktop Persistent Sidebar */}
-      <aside className="fixed left-0 top-0 h-screen w-72 bg-card border-r border-border flex-col z-30 hidden lg:flex">
+      <aside className="fixed left-0 top-0 h-[100dvh] w-72 bg-card border-r border-border z-30 hidden lg:flex lg:flex-col">
         {renderSidebarContent()}
       </aside>
     </>

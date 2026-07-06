@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import MainLayout from "../layout/MainLayout";
 import AddLeadModal from "../components/AddLeadModal";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   getLeads,
   createLead,
@@ -31,6 +32,7 @@ import {
   FaFileAlt,
   FaUser,
   FaBriefcase,
+  FaFilter,
 } from "react-icons/fa";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -124,6 +126,8 @@ function Leads() {
   const [filterBudgetMax, setFilterBudgetMax] = useState("");
   const [sortField, setSortField] = useState("company");
   const [sortDir, setSortDir] = useState("asc");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [expandedCards, setExpandedCards] = useState({});
 
   const [showLeadModal, setShowLeadModal] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
@@ -412,6 +416,20 @@ function Leads() {
   };
 
   const handleDetailSave = async () => {
+    if (detailEditForm.followUp) {
+      const selectedDate = new Date(detailEditForm.followUp);
+      selectedDate.setHours(0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        alert("Please put correct date");
+        return;
+      }
+    }
+    if (detailEditForm.phone && /[a-zA-Z]/.test(detailEditForm.phone)) {
+      alert("Mobile number can only contain numbers.");
+      return;
+    }
     try {
       await updateLead(detailLead._id, {
         clientName: detailEditForm.contact,
@@ -735,21 +753,22 @@ function Leads() {
       {/* Search + Filter Bar */}
       <Card className="mb-6 bg-card border-border shadow-card">
         <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          {/* Desktop Search + Filter Bar (hidden on mobile) */}
+          <div className="hidden lg:grid lg:grid-cols-6 gap-3">
             <div className="lg:col-span-2">
               <Input
                 type="text"
                 placeholder="Search company, contact, service..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full"
+                className="w-full h-11 text-base bg-background"
               />
             </div>
             <div>
               <select
                 value={filterService}
                 onChange={(e) => setFilterService(e.target.value)}
-                className="w-full border border-border bg-transparent text-card-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className="w-full border border-border bg-background text-card-foreground rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all h-11"
               >
                 <option value="">All Services</option>
                 <option value="Website">Website</option>
@@ -762,7 +781,7 @@ function Leads() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="w-full border border-border bg-transparent text-card-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className="w-full border border-border bg-background text-card-foreground rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all h-11"
               >
                 <option value="">All Status</option>
                 <option value="Pending">Pending</option>
@@ -777,21 +796,21 @@ function Leads() {
                 placeholder="Min ₹"
                 value={filterBudgetMin}
                 onChange={(e) => setFilterBudgetMin(e.target.value)}
-                className="w-full"
+                className="w-full h-11 text-base bg-background"
               />
               <Input
                 type="number"
                 placeholder="Max ₹"
                 value={filterBudgetMax}
                 onChange={(e) => setFilterBudgetMax(e.target.value)}
-                className="w-full"
+                className="w-full h-11 text-base bg-background"
               />
             </div>
             <div className="flex gap-2">
               <select
                 value={sortField}
                 onChange={(e) => setSortField(e.target.value)}
-                className="flex-1 border border-border bg-transparent text-card-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className="flex-1 border border-border bg-background text-card-foreground rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all h-11"
               >
                 <option value="company">Company</option>
                 <option value="budget">Budget</option>
@@ -802,7 +821,7 @@ function Leads() {
                 variant="outline"
                 size="sm"
                 onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
-                className="px-3"
+                className="px-3 h-11 border-border bg-card text-foreground"
               >
                 {sortDir === "asc" ? (
                   <FaSortAmountUp />
@@ -815,20 +834,173 @@ function Leads() {
                   variant="outline"
                   size="sm"
                   onClick={clearFilters}
-                  className="text-danger hover:bg-danger/10"
+                  className="text-danger hover:bg-danger/10 h-11 border-danger/20"
                 >
                   Clear
                 </Button>
               )}
             </div>
           </div>
+
+          {/* Mobile Search + Filter Trigger Row (visible on mobile) */}
+          <div className="flex lg:hidden flex-col gap-3">
+            <div className="flex gap-2 w-full">
+              <div className="flex-1">
+                <Input
+                  type="text"
+                  placeholder="Search leads..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full h-11 text-base bg-background"
+                />
+              </div>
+              <Button
+                variant={hasActiveFilters ? "default" : "outline"}
+                className="h-11 px-3 gap-1.5 flex items-center justify-center min-w-[44px] border-border bg-card text-foreground"
+                onClick={() => setShowMobileFilters(true)}
+              >
+                <FaFilter className="text-xs text-muted-foreground" />
+                <span className="hidden xs:inline">Filters</span>
+                {hasActiveFilters && (
+                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px] bg-primary text-white">
+                    !
+                  </Badge>
+                )}
+              </Button>
+              <Button
+                variant="outline"
+                className="h-11 px-3 min-w-[44px] border-border bg-card text-foreground"
+                onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
+              >
+                {sortDir === "asc" ? <FaSortAmountUp /> : <FaSortAmountDown />}
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Mobile Filter Drawer / Bottom Sheet */}
+      <AnimatePresence>
+        {showMobileFilters && (
+          <div className="fixed inset-0 z-50 lg:hidden flex items-end justify-center bg-black/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0"
+              onClick={() => setShowMobileFilters(false)}
+            />
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              className="relative w-full max-w-lg bg-card border-t border-border rounded-t-2xl p-6 shadow-elevation-4 z-10 flex flex-col max-h-[85vh] overflow-hidden"
+            >
+              {/* Drawer Handle */}
+              <div className="flex justify-center mb-3">
+                <div className="w-12 h-1.5 bg-muted rounded-full cursor-pointer" onClick={() => setShowMobileFilters(false)} />
+              </div>
+              
+              <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
+                <h3 className="text-lg font-bold text-foreground">Filter & Sort Leads</h3>
+                {hasActiveFilters && (
+                  <button
+                    onClick={() => {
+                      clearFilters();
+                      setShowMobileFilters(false);
+                    }}
+                    className="text-sm font-semibold text-danger hover:underline"
+                  >
+                    Clear All
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-4 overflow-y-auto flex-1 pb-6">
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Service Type</label>
+                  <select
+                    value={filterService}
+                    onChange={(e) => setFilterService(e.target.value)}
+                    className="w-full border border-border bg-background text-card-foreground rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/30 h-12"
+                  >
+                    <option value="">All Services</option>
+                    <option value="Website">Website</option>
+                    <option value="Software">Software</option>
+                    <option value="SEO">SEO</option>
+                    <option value="Marketing">Digital Marketing</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Status</label>
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value)}
+                    className="w-full border border-border bg-background text-card-foreground rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/30 h-12"
+                  >
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Follow-up">Follow-up</option>
+                    <option value="Converted">Converted</option>
+                    <option value="Not Interested">Not Interested</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Budget Range (₹)</label>
+                  <div className="flex gap-3">
+                    <Input
+                      type="number"
+                      placeholder="Min ₹"
+                      value={filterBudgetMin}
+                      onChange={(e) => setFilterBudgetMin(e.target.value)}
+                      className="w-full h-12 text-base bg-background"
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Max ₹"
+                      value={filterBudgetMax}
+                      onChange={(e) => setFilterBudgetMax(e.target.value)}
+                      className="w-full h-12 text-base bg-background"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Sort Field</label>
+                  <select
+                    value={sortField}
+                    onChange={(e) => setSortField(e.target.value)}
+                    className="w-full border border-border bg-background text-card-foreground rounded-xl px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary/30 h-12"
+                  >
+                    <option value="company">Company</option>
+                    <option value="budget">Budget</option>
+                    <option value="dateAdded">Date Added</option>
+                    <option value="status">Status</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-border mt-auto flex gap-3">
+                <Button
+                  className="w-full h-12 text-base font-semibold"
+                  onClick={() => setShowMobileFilters(false)}
+                >
+                  Apply Filters
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Table & Cards List Container */}
       {loading ? (
-        <div className="text-center py-16 text-muted-foreground">
-          Loading...
+        <div className="text-center py-16 text-muted-foreground text-base">
+          <div className="inline-block w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+          <p>Loading leads...</p>
         </div>
       ) : filtered.length === 0 ? (
         <Card className="bg-card border-border shadow-card">
@@ -837,149 +1009,299 @@ function Leads() {
           </CardContent>
         </Card>
       ) : (
-        <Card className="bg-card border-border shadow-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="sticky top-0 bg-card z-10">
-                  <TableHead className="font-semibold">Company</TableHead>
-                  <TableHead className="font-semibold">Contact</TableHead>
-                  <TableHead className="font-semibold">Service Type</TableHead>
-                  <TableHead className="font-semibold">Source</TableHead>
-                  <TableHead className="font-semibold">Status</TableHead>
-                  <TableHead className="font-semibold">Budget</TableHead>
-                  <TableHead className="font-semibold">Follow-up</TableHead>
-                  <TableHead className="text-center font-semibold">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((item) => {
-                  const isLead = item._type === "lead";
-                  const svc = isLead
-                    ? item.serviceType || item.projectType || "Lead"
-                    : item.service;
-                  const sc = SERVICE_COLORS[svc] || null;
-                  const status = item.status || "Pending";
-
-                  return (
-                    <TableRow
-                      key={item._id || item.id}
-                      className="hover:bg-surface-variant transition-colors cursor-pointer"
-                      onClick={(e) => handleRowClick(e, item)}
-                    >
-                      <TableCell className="font-medium text-card-foreground">
-                        {item.company || "—"}
-                      </TableCell>
-                      <TableCell className="text-card-foreground">
-                        {isLead
-                          ? item.contact || item.clientName || "—"
-                          : item.client || "—"}
-                      </TableCell>
-                      <TableCell>
-                        {sc ? (
-                          <Badge
-                            className={cn(
-                              "text-[10px] gap-1",
-                              sc.bg,
-                              sc.text
-                            )}
-                          >
-                            {sc.icon}
-                            {svc}
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="text-[10px] gap-1">
-                            <FaUsers className="text-[8px]" />
-                            Lead
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {isLead ? item.leadSource || "—" : "Direct"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          className={cn(
-                            "text-[10px]",
-                            LEAD_STATUS_COLORS[status] ||
-                              "bg-gray-100 text-gray-600"
-                          )}
-                        >
-                          {status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-card-foreground">
-                        ₹{Number(item.budget || 0).toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {item.followUp || item.deadline || "—"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-center gap-1">
-                          {isLead ? (
-                            <>
-                              {item.status !== "Converted" && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setConvertLead(item);
-                                    setConvertForm({
-                                      deadline: "",
-                                      budget: "",
-                                      advance: "",
-                                      remaining: 0,
-                                      requirements: item.requirements || "",
-                                      communicationLogs: [],
-                                    });
-                                  }}
-                                  className="h-8 w-8 text-success hover:bg-success/10"
-                                  title="Convert"
-                                >
-                                  <FaExchangeAlt className="text-xs" />
-                                </Button>
-                              )}
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteLead(item._id);
-                                }}
-                                className="h-8 w-8 text-danger hover:bg-danger/10"
-                                title="Delete"
-                              >
-                                <FaTrash className="text-xs" />
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteSvc(item.id);
-                                }}
-                                className="h-8 w-8 text-danger hover:bg-danger/10"
-                                title="Delete"
-                              >
-                                <FaTrash className="text-xs" />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
+        <>
+          {/* Desktop Table View (hidden on mobile) */}
+          <div className="hidden lg:block">
+            <Card className="bg-card border-border shadow-card overflow-hidden">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="sticky top-0 bg-card z-10">
+                      <TableHead className="font-semibold">Company</TableHead>
+                      <TableHead className="font-semibold">Contact</TableHead>
+                      <TableHead className="font-semibold">Service Type</TableHead>
+                      <TableHead className="font-semibold">Source</TableHead>
+                      <TableHead className="font-semibold">Status</TableHead>
+                      <TableHead className="font-semibold">Budget</TableHead>
+                      <TableHead className="font-semibold">Follow-up</TableHead>
+                      <TableHead className="text-center font-semibold text-xs uppercase tracking-wider">
+                        Actions
+                      </TableHead>
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {filtered.map((item) => {
+                      const isLead = item._type === "lead";
+                      const svc = isLead
+                        ? item.serviceType || item.projectType || "Lead"
+                        : item.service;
+                      const sc = SERVICE_COLORS[svc] || null;
+                      const status = item.status || "Pending";
+
+                      return (
+                        <TableRow
+                          key={item._id || item.id}
+                          className="hover:bg-surface-variant transition-colors cursor-pointer"
+                          onClick={(e) => handleRowClick(e, item)}
+                        >
+                          <TableCell className="font-medium text-card-foreground text-sm">
+                            {item.company || "—"}
+                          </TableCell>
+                          <TableCell className="text-card-foreground text-sm">
+                            {isLead
+                              ? item.contact || item.clientName || "—"
+                              : item.client || "—"}
+                          </TableCell>
+                          <TableCell>
+                            {sc ? (
+                              <Badge
+                                className={cn(
+                                  "text-[10px] gap-1",
+                                  sc.bg,
+                                  sc.text
+                                )}
+                              >
+                                {sc.icon}
+                                {svc}
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-[10px] gap-1">
+                                <FaUsers className="text-[8px]" />
+                                Lead
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {isLead ? item.leadSource || "—" : "Direct"}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              className={cn(
+                                "text-[10px]",
+                                LEAD_STATUS_COLORS[status] ||
+                                  "bg-gray-100 text-gray-600"
+                              )}
+                            >
+                              {status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-card-foreground text-sm">
+                            ₹{Number(item.budget || 0).toLocaleString()}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {item.followUp || item.deadline || "—"}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-center gap-1">
+                              {isLead ? (
+                                <>
+                                  {item.status !== "Converted" && (
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setConvertLead(item);
+                                        setConvertForm({
+                                          deadline: "",
+                                          budget: "",
+                                          advance: "",
+                                          remaining: 0,
+                                          requirements: item.requirements || "",
+                                          communicationLogs: [],
+                                        });
+                                      }}
+                                      className="h-8 w-8 text-success hover:bg-success/10"
+                                      title="Convert"
+                                    >
+                                      <FaExchangeAlt className="text-xs" />
+                                    </Button>
+                                  )}
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteLead(item._id);
+                                    }}
+                                    className="h-8 w-8 text-danger hover:bg-danger/10"
+                                    title="Delete"
+                                  >
+                                    <FaTrash className="text-xs" />
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteSvc(item.id);
+                                    }}
+                                    className="h-8 w-8 text-danger hover:bg-danger/10"
+                                    title="Delete"
+                                  >
+                                    <FaTrash className="text-xs" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </Card>
           </div>
-        </Card>
+
+          {/* Mobile Card List View (hidden on desktop) */}
+          <div className="lg:hidden space-y-3.5 pb-6">
+            {filtered.map((item) => {
+              const id = item._id || item.id;
+              const isExpanded = !!expandedCards[id];
+              const isLead = item._type === "lead";
+              const svc = isLead
+                ? item.serviceType || item.projectType || "Lead"
+                : item.service;
+              const sc = SERVICE_COLORS[svc] || null;
+              const status = item.status || "Pending";
+
+              const toggleCardExpand = (cardId) => {
+                setExpandedCards(prev => ({
+                  ...prev,
+                  [cardId]: !prev[cardId]
+                }));
+              };
+
+              return (
+                <motion.div
+                  key={id}
+                  layout
+                  className="bg-card border border-border rounded-xl p-4 shadow-card hover:shadow-elevation-1 transition-all active:scale-[0.99] cursor-pointer"
+                  onClick={() => toggleCardExpand(id)}
+                >
+                  <div className="flex justify-between items-start">
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-base text-card-foreground truncate">
+                        {item.company || "—"}
+                      </h4>
+                      <p className="text-sm text-muted-foreground mt-0.5">
+                        {isLead ? item.contact || item.clientName || "—" : item.client || "—"}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      {sc ? (
+                        <Badge className={cn("text-[10px] gap-1 px-2 py-0.5", sc.bg, sc.text)}>
+                          {sc.icon}
+                          {svc}
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary" className="text-[10px] gap-1 px-2 py-0.5">
+                          <FaUsers className="text-[8px]" />
+                          Lead
+                        </Badge>
+                      )}
+                      <Badge className={cn("text-[10px] px-2 py-0.5", LEAD_STATUS_COLORS[status] || "bg-gray-100 text-gray-600")}>
+                        {status}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <AnimatePresence>
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="mt-4 pt-4 border-t border-border/60 space-y-3 cursor-default"
+                        onClick={(e) => e.stopPropagation()} // prevent collapsing on clicking internal elements
+                      >
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+                          <div>
+                            <span className="text-muted-foreground text-xs block font-medium">Budget</span>
+                            <span className="font-semibold text-card-foreground">₹{Number(item.budget || 0).toLocaleString()}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground text-xs block font-medium">Follow-up / Deadline</span>
+                            <span className="text-card-foreground font-medium">{item.followUp || item.deadline || "—"}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground text-xs block font-medium">Lead Source</span>
+                            <span className="text-card-foreground">{isLead ? item.leadSource || "—" : "Direct"}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground text-xs block font-medium">Added On</span>
+                            <span className="text-card-foreground">{item.dateAdded || "—"}</span>
+                          </div>
+                        </div>
+
+                        {item.requirements && (
+                          <div className="bg-surface-variant rounded-lg p-2.5 text-xs">
+                            <span className="text-muted-foreground block font-medium mb-1">Requirements</span>
+                            <p className="text-card-foreground whitespace-pre-wrap">{item.requirements}</p>
+                          </div>
+                        )}
+
+                        <div className="flex justify-end gap-2 pt-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-10 text-xs px-3 font-medium active:scale-95 transition-all border-border text-foreground"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRowClick(e, item);
+                            }}
+                          >
+                            Details
+                          </Button>
+
+                          {isLead && item.status !== "Converted" && (
+                            <Button
+                              variant="default"
+                              size="sm"
+                              className="h-10 text-xs px-3 font-medium bg-success hover:bg-success/90 text-white active:scale-95 transition-all"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConvertLead(item);
+                                setConvertForm({
+                                  deadline: "",
+                                  budget: "",
+                                  advance: "",
+                                  remaining: 0,
+                                  requirements: item.requirements || "",
+                                  communicationLogs: [],
+                                });
+                              }}
+                            >
+                              Convert
+                            </Button>
+                          )}
+
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-10 text-xs px-3 font-medium text-danger hover:bg-danger/10 border-danger/20 active:scale-95 transition-all"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isLead) handleDeleteLead(item._id);
+                              else handleDeleteSvc(item.id);
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {/* Add/Edit Lead Modal */}
@@ -2005,6 +2327,17 @@ function Leads() {
           </DialogContent>
         </Dialog>
       )}
+      {/* Mobile Floating Action Button (FAB) */}
+      <button
+        onClick={() => {
+          setEditingLead(null);
+          setShowLeadModal(true);
+        }}
+        className="fixed bottom-20 right-4 z-30 lg:hidden w-14 h-14 bg-primary text-white rounded-full flex items-center justify-center shadow-elevation-3 active:scale-95 hover:scale-105 transition-all hover:bg-primary/90"
+        aria-label="Add Lead"
+      >
+        <FaPlus className="text-xl" />
+      </button>
     </MainLayout>
   );
 }

@@ -8,6 +8,7 @@ import { getMeetings, createMeeting, updateMeeting, deleteMeeting } from "../api
 import { getLeads, createLead, updateLead } from "../api/leadApi";
 import { createProject } from "../api/projectApi";
 import useMeetingAlarms from "../hooks/useMeetingAlarms";
+import { downloadPaymentInvoice } from "../utils/invoicePdf";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
@@ -115,7 +116,7 @@ function Meetings() {
     }
 
     try {
-      await createProject({
+      const { data } = await createProject({
         clientName: meetingConversionForm.clientName,
         company: meetingConversionForm.company,
         projectName: `${meetingConversionForm.type} Project`,
@@ -129,6 +130,39 @@ function Meetings() {
         requirements: meetingConversionForm.requirements,
         communicationLogs: logs,
       });
+
+      const projectId = data?.project?._id || data?._id || Date.now().toString();
+      const mockInvoice = {
+        invoiceNo: `INV-${projectId.slice(-6).toUpperCase()}`,
+        date: new Date().toISOString(),
+        clientName: meetingConversionForm.clientName || "Client",
+        clientEmail: "",
+        clientPhone: "",
+        clientAddress: meetingConversionForm.company || "",
+        projectName: `${meetingConversionForm.type} Project`,
+        serviceType: meetingConversionForm.type || "Service",
+        items: [
+          {
+            service: meetingConversionForm.type || "Service",
+            description: meetingConversionForm.requirements || "Project Service Contract",
+            quantity: 1,
+            rate: budgetVal || 0,
+          }
+        ],
+        subtotal: budgetVal || 0,
+        discount: 0,
+        discountAmount: 0,
+        taxPercent: 18,
+        taxAmount: Math.round(budgetVal * 0.18),
+        grandTotal: Math.round(budgetVal * 1.18),
+        notes: `Project Details:\n- Total Budget: ₹${budgetVal.toLocaleString("en-IN")}\n- Advance Paid: ₹${advanceVal.toLocaleString("en-IN")}\n- Remaining Due: ₹${remainingVal.toLocaleString("en-IN")}`,
+      };
+      
+      try {
+        downloadPaymentInvoice(mockInvoice);
+      } catch (pdfErr) {
+        console.error("PDF generation failed:", pdfErr);
+      }
 
       if (convertingMeeting._id) {
         await updateMeeting(convertingMeeting._id, { status: "Completed" });
@@ -173,6 +207,20 @@ function Meetings() {
   const handleAddFollowup = async (e) => {
     e.preventDefault();
     if (!followupForm.company || !followupForm.contact) { alert("Company and Contact are required."); return; }
+    if (followupForm.followUp) {
+      const selectedDate = new Date(followupForm.followUp);
+      selectedDate.setHours(0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        alert("Please put correct date");
+        return;
+      }
+    }
+    if (followupForm.phone && /[a-zA-Z]/.test(followupForm.phone)) {
+      alert("Mobile number can only contain numbers.");
+      return;
+    }
     try {
       await createLead({
         company: followupForm.company, contact: followupForm.contact, clientName: followupForm.contact,

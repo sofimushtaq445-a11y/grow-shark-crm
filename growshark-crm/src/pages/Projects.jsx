@@ -9,6 +9,8 @@ import { Card, CardContent } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
 import { cn } from "../lib/utils";
+import { FaDownload } from "react-icons/fa";
+import { downloadPaymentInvoice } from "../utils/invoicePdf";
 
 function Projects() {
   const [projects, setProjects] = useState([]);
@@ -153,6 +155,36 @@ function Projects() {
     } catch (error) {
       alert(error.response?.data?.message || "Failed to update status");
     }
+  };
+
+  const handleDownloadInvoice = (project) => {
+    const mockInvoice = {
+      invoiceNo: `INV-${(project._id || "NEW").slice(-6).toUpperCase()}`,
+      date: new Date().toISOString(),
+      clientName: project.client || "Client",
+      clientEmail: project.email || "",
+      clientPhone: project.phone || "",
+      clientAddress: project.company || "",
+      projectName: project.project || "",
+      serviceType: project.serviceType || "Service",
+      items: [
+        {
+          service: project.serviceType || "Service",
+          description: project.requirements || project.project || "Project Service Contract",
+          quantity: 1,
+          rate: project.budget || 0,
+        }
+      ],
+      subtotal: project.budget || 0,
+      discount: 0,
+      discountAmount: 0,
+      taxPercent: 18,
+      taxAmount: Math.round((project.budget || 0) * 0.18),
+      grandTotal: Math.round((project.budget || 0) * 1.18),
+      notes: `Project Details:\n- Total Budget: ₹${(project.budget || 0).toLocaleString("en-IN")}\n- Advance Paid: ₹${(project.advance || 0).toLocaleString("en-IN")}\n- Remaining Due: ₹${(project.remaining || 0).toLocaleString("en-IN")}\n\nProject deadline: ${project.deadline ? new Date(project.deadline).toLocaleDateString() : "Not set"}.`,
+    };
+
+    downloadPaymentInvoice(mockInvoice);
   };
 
   const getDaysRemaining = (deadline) => {
@@ -437,8 +469,14 @@ function Projects() {
               </Card>
             )}
 
-            <div className="flex justify-end mt-6">
-              <Button variant="outline" onClick={() => setSelectedProject(null)}>Close</Button>
+            <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 mt-6">
+              <Button 
+                onClick={() => handleDownloadInvoice(selectedProject)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 py-2 text-xs sm:text-sm w-full sm:w-auto"
+              >
+                <FaDownload className="text-xs" /> Download Invoice
+              </Button>
+              <Button variant="outline" onClick={() => setSelectedProject(null)} className="py-2 text-xs sm:text-sm w-full sm:w-auto">Close</Button>
             </div>
           </Card>
         </div>

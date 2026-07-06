@@ -7,6 +7,7 @@ import Notifications from "../components/dashboard/Notifications";
 import UpcomingDeadlines from "../components/dashboard/UpcomingDeadlines";
 import { getLeads } from "../api/leadApi";
 import { getTickets } from "../api/ticketApi";
+import { getProjects } from "../api/projectApi";
 import {
   XAxis, YAxis, Tooltip, CartesianGrid,
   ResponsiveContainer, Legend, AreaChart, Area,
@@ -64,9 +65,58 @@ function buildMonthlyData(leads, projects) {
   }));
 }
 
+function compileAllProjects(allLeads, backendProjects, website, software, seo, marketing) {
+  const convertedLeads = allLeads
+    .filter((l) => l.status === "Converted")
+    .map((l) => ({
+      _id: l._id,
+      client: l.contact || l.clientName || "Unknown",
+      project: l.serviceType || l.service || l.projectType || "Project",
+      serviceType: l.serviceType || l.service || l.projectType || "-",
+      budget: l.convertedBudget || l.budget || 0,
+      deadline: l.convertedDeadline || l.deadline || null,
+      status: l.projectStatus || "In Progress",
+      source: "lead",
+      createdAt: l.convertedAt || l.updatedAt || l.createdAt,
+    }));
+
+  const mappedBackend = backendProjects.map((p) => ({
+    _id: p._id,
+    client: p.clientName || p.client || "Unknown",
+    project: p.projectName || p.project || "Project",
+    serviceType: p.type || "-",
+    budget: p.budget || 0,
+    deadline: p.deadline || null,
+    status: p.status || "Pending",
+    source: "backend",
+    createdAt: p.createdAt,
+  }));
+
+  const localProjects = [];
+  const STORAGE_KEYS = { Website: website, Software: software, SEO: seo, Marketing: marketing };
+  Object.entries(STORAGE_KEYS).forEach(([service, list]) => {
+    list.forEach((p) => {
+      localProjects.push({
+        _id: `svc-${service}-${p.id}`,
+        client: p.client || "Unknown",
+        project: p.project || "Project",
+        serviceType: service,
+        budget: Number(p.budget) || 0,
+        deadline: p.deadline || null,
+        status: p.status || "Thinking",
+        source: "service",
+        createdAt: p.createdAt || new Date(0).toISOString(),
+      });
+    });
+  });
+
+  return [...convertedLeads, ...mappedBackend, ...localProjects];
+}
+
 function Dashboard() {
   const [leads, setLeads] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [projects, setProjects] = useState([]);
 
   const website = useLocalStorage("website_projects");
   const software = useLocalStorage("software_projects");
@@ -76,33 +126,41 @@ function Dashboard() {
   const payments = useLocalStorage("crm_payments");
   const communications = useLocalStorage("crm_communications");
 
-  const allProjects = useMemo(
-    () => [...website, ...software, ...seo, ...marketing],
-    [website, software, seo, marketing]
-  );
+  const websiteProjects = useMemo(() => projects.filter(p => p.serviceType?.toLowerCase() === "website"), [projects]);
+  const softwareProjects = useMemo(() => projects.filter(p => p.serviceType?.toLowerCase() === "software"), [projects]);
+  const seoProjects = useMemo(() => projects.filter(p => p.serviceType?.toLowerCase() === "seo"), [projects]);
+  const marketingProjects = useMemo(() => projects.filter(p => p.serviceType?.toLowerCase() === "marketing"), [projects]);
 
   const categories = useMemo(
     () => [
-      { name: "Website", items: website, color: CATEGORY_COLORS.Website },
-      { name: "Software", items: software, color: CATEGORY_COLORS.Software },
-      { name: "SEO", items: seo, color: CATEGORY_COLORS.SEO },
-      { name: "Marketing", items: marketing, color: CATEGORY_COLORS.Marketing },
+      { name: "Website", items: websiteProjects, color: CATEGORY_COLORS.Website },
+      { name: "Software", items: softwareProjects, color: CATEGORY_COLORS.Software },
+      { name: "SEO", items: seoProjects, color: CATEGORY_COLORS.SEO },
+      { name: "Marketing", items: marketingProjects, color: CATEGORY_COLORS.Marketing },
     ],
-    [website, software, seo, marketing]
+    [websiteProjects, softwareProjects, seoProjects, marketingProjects]
   );
 
   const monthlyData = useMemo(
-    () => buildMonthlyData(leads, allProjects),
-    [leads, allProjects]
+    () => buildMonthlyData(leads, projects),
+    [leads, projects]
   );
 
   useEffect(() => {
-    getLeads()
-      .then(({ data }) => setLeads(data.leads || []))
+    Promise.allSettled([getLeads(), getTickets(), getProjects()])
+      .then(([leadsRes, ticketsRes, projectsRes]) => {
+        const leadsData = leadsRes.status === "fulfilled" ? (leadsRes.value.data.leads || []) : [];
+        const ticketsData = ticketsRes.status === "fulfilled" ? (ticketsRes.value.data.tickets || []) : [];
+        const projectsData = projectsRes.status === "fulfilled" ? (projectsRes.value.data.projects || []) : [];
+
+        setLeads(leadsData);
+        setTickets(ticketsData);
+
+        const compiled = compileAllProjects(leadsData, projectsData, website, software, seo, marketing);
+        setProjects(compiled);
+      })
       .catch(() => {});
-    getTickets()
-      .then(({ data }) => setTickets(data.tickets || []))
-      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -116,17 +174,17 @@ function Dashboard() {
           <h2 className="text-lg font-bold text-foreground mb-4">
             Production Overview
           </h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[340px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
           <StatsCard title="Total Leads" value={leads.length} color="#3B82F6" />
-          <StatsCard title="Total Projects" value={allProjects.length} color="#22C55E" />
+          <StatsCard title="Total Projects" value={projects.length} color="#22C55E" />
           <StatsCard title="Meetings" value={meetings.length} color="#8B5CF6" />
           <StatsCard title="Payments" value={payments.length} color="#10B981" />
           <StatsCard title="Communications" value={communications.length} color="#6366F1" />
           <StatsCard title="Tickets" value={tickets.length} color="#EF4444" />
-          <StatsCard title="Website" value={website.length} color="#06B6D4" />
-          <StatsCard title="Software" value={software.length} color="#F97316" />
-          <StatsCard title="SEO" value={seo.length} color="#14B8A6" />
-          <StatsCard title="Marketing" value={marketing.length} color="#EC4899" />
+          <StatsCard title="Website" value={websiteProjects.length} color="#06B6D4" />
+          <StatsCard title="Software" value={softwareProjects.length} color="#F97316" />
+          <StatsCard title="SEO" value={seoProjects.length} color="#14B8A6" />
+          <StatsCard title="Marketing" value={marketingProjects.length} color="#EC4899" />
         </div>
       </div>
 
@@ -141,8 +199,8 @@ function Dashboard() {
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {categories.map((cat) => {
-              const pct = allProjects.length
-                ? Math.round((cat.items.length / allProjects.length) * 100)
+              const pct = projects.length
+                ? Math.round((cat.items.length / projects.length) * 100)
                 : 0;
               return (
                 <div
@@ -183,8 +241,8 @@ function Dashboard() {
           </div>
           <div className="mt-4 flex h-5 rounded-full overflow-hidden">
             {categories.map((cat) => {
-              const pct = allProjects.length
-                ? (cat.items.length / allProjects.length) * 100
+              const pct = projects.length
+                ? (cat.items.length / projects.length) * 100
                 : 0;
               return (
                 <div
@@ -210,7 +268,7 @@ function Dashboard() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="w-full" style={{ height: 320 }}>
+          <div className="w-full h-[250px] sm:h-[320px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monthlyData}>
                 <defs>
@@ -269,7 +327,7 @@ function Dashboard() {
       <Separator className="my-6" />
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <RecentProjects />
+        <RecentProjects projects={projects} />
         <Notifications />
       </div>
 

@@ -12,6 +12,7 @@ import { FaGlobe, FaLaptopCode, FaSearch, FaBullhorn } from "react-icons/fa";
 
 function Payments() {
   const [payments, setPayments] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
   const [search, setSearch] = useState("");
@@ -22,8 +23,16 @@ function Payments() {
   const fetchPayments = async () => {
     setLoading(true);
     try {
-      const { data } = await getPayments();
-      setPayments(data.payments || []);
+      const [paymentsRes, invoicesRes] = await Promise.allSettled([
+        getPayments(),
+        getInvoices(),
+      ]);
+      if (paymentsRes.status === "fulfilled") {
+        setPayments(paymentsRes.value.data.payments || []);
+      }
+      if (invoicesRes.status === "fulfilled") {
+        setInvoices(invoicesRes.value.data.invoices || []);
+      }
     } catch (error) {
       console.error("Failed to fetch payments:", error);
     } finally {
@@ -105,11 +114,22 @@ function Payments() {
     return (p.clientName || "").toLowerCase().includes(term) || (p.projectName || "").toLowerCase().includes(term);
   });
 
-  const mappedPayments = filteredPayments.map((p) => ({
-    id: p._id, client: p.clientName, project: p.projectName, service: p.service,
-    total: p.total, paid: p.paid, remaining: p.remaining, method: p.method,
-    status: p.status, date: p.date ? new Date(p.date).toISOString().split("T")[0] : "", notes: p.notes,
-  }));
+  const mappedPayments = filteredPayments.map((p) => {
+    const matchingInvoice = invoices.find(inv => {
+      if (!inv.payment) return false;
+      const invPaymentId = typeof inv.payment === "object"
+        ? (inv.payment._id ? inv.payment._id.toString() : "")
+        : inv.payment.toString();
+      return invPaymentId === p._id;
+    });
+
+    return {
+      id: p._id, client: p.clientName, project: p.projectName, service: p.service,
+      total: p.total, paid: p.paid, remaining: p.remaining, method: p.method,
+      status: p.status, date: p.date ? new Date(p.date).toISOString().split("T")[0] : "", notes: p.notes,
+      invoiceNo: matchingInvoice ? matchingInvoice.invoiceNo : "—",
+    };
+  });
 
   const serviceStats = (payments || []).reduce(
     (acc, p) => {

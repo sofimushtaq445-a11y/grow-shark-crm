@@ -75,27 +75,41 @@ function AddLeadModal({ isOpen, onClose, onSave, lead }) {
       alert("Please fill all required fields.");
       return;
     }
+    if (formData.followUp) {
+      const selectedDate = new Date(formData.followUp);
+      selectedDate.setHours(0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        alert("Please put correct date");
+        return;
+      }
+    }
+    if (formData.phone && /[a-zA-Z]/.test(formData.phone)) {
+      alert("Mobile number can only contain numbers.");
+      return;
+    }
     onSave({ id: lead ? lead.id : Date.now(), ...formData });
     onClose();
   };
 
   const inputClass =
-    "w-full border border-gray-200 dark:border-slate-600 rounded-xl p-3 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all";
+    "w-full border border-border rounded-xl px-3 py-2 bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all h-11 text-base";
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-gray-100 dark:border-slate-700">
-          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+      <div className="bg-card text-card-foreground border border-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div className="p-6 border-b border-border shrink-0 bg-card">
+          <h2 className="text-2xl font-bold text-foreground">
             {lead ? "Edit Lead" : "Add New Lead"}
           </h2>
-          <p className="text-gray-500 dark:text-slate-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             {lead ? "Update lead information below." : "Fill in the details to add a new lead."}
           </p>
         </div>
 
-        <div className="p-6">
-          <div className="grid md:grid-cols-2 gap-4">
+        <div className="p-6 overflow-y-auto flex-1 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Client Name */}
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -378,16 +392,16 @@ function AddLeadModal({ isOpen, onClose, onSave, lead }) {
           </div>
         </div>
 
-        <div className="p-6 border-t border-gray-100 dark:border-slate-700 flex justify-end gap-3">
+        <div className="p-6 border-t border-border flex justify-end gap-3 shrink-0 bg-card">
           <button
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-all"
+            className="px-5 py-2.5 rounded-xl bg-muted hover:bg-muted/80 text-muted-foreground transition-all h-11 text-base font-semibold"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-lg transition-all"
+            className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white shadow-lg transition-all h-11 text-base font-semibold"
           >
             {lead ? "Update Lead" : "Save Lead"}
           </button>

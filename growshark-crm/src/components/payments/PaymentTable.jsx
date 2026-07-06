@@ -22,7 +22,7 @@ function PaymentTable({ payments = [], onEdit, onDelete, onDownloadInvoice }) {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50 border-b border-border">
-              {["Client", "Project", "Service", "Total", "Paid", "Remaining", "Method", "Status", "Actions"].map((h) => (
+              {["Client", "Invoice No", "Project", "Service", "Total", "Paid", "Remaining", "Method", "Status", "Actions"].map((h) => (
                 <TableHead
                   key={h}
                   className={cn(
@@ -38,7 +38,7 @@ function PaymentTable({ payments = [], onEdit, onDelete, onDownloadInvoice }) {
           <TableBody>
             {payments.length === 0 ? (
               <TableRow>
-                <TableCell colSpan="9" className="text-center py-16">
+                <TableCell colSpan="10" className="text-center py-16">
                   <div className="flex flex-col items-center gap-3">
                     <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
                       <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -56,8 +56,8 @@ function PaymentTable({ payments = [], onEdit, onDelete, onDownloadInvoice }) {
                 const paid = Number(payment.paid ?? 0);
                 const remaining =
                   payment.remaining !== undefined
-                    ? Number(payment.remaining)
-                    : total - paid;
+                     ? Number(payment.remaining)
+                     : total - paid;
                 return (
                   <TableRow
                     key={payment.id}
@@ -65,6 +65,9 @@ function PaymentTable({ payments = [], onEdit, onDelete, onDownloadInvoice }) {
                   >
                     <TableCell>
                       <span className="text-sm font-medium text-foreground">{payment.client || "-"}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">{payment.invoiceNo || "—"}</span>
                     </TableCell>
                     <TableCell>
                       <span className="text-sm text-muted-foreground">{payment.project || "-"}</span>

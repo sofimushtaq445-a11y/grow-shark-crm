@@ -101,32 +101,31 @@ function PaymentForm({ payment, onSave, onClose }) {
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
       <Card className="w-full max-w-2xl shadow-2xl border border-border rounded-2xl max-h-[90vh] overflow-hidden flex flex-col bg-card">
-        
-        {/* Header Block with Logo & Branding */}
-        <div className="relative p-6 pb-4 border-b border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src={logo} alt="GrowSharks Logo" className="h-10 w-auto object-contain" />
-            <div>
-              <CardTitle className="text-xl font-bold text-foreground">
-                {payment ? "Edit Payment Record" : "Add New Payment"}
-              </CardTitle>
-              <p className="text-xs text-muted-foreground mt-0.5 font-medium">GrowSharks Accounts & Ledger</p>
+        <form onSubmit={handleSubmit} className="flex flex-col max-h-full">
+          {/* Header Block with Logo & Branding */}
+          <div className="relative p-6 pb-4 border-b border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <img src={logo} alt="GrowSharks Logo" className="h-10 w-auto object-contain" />
+              <div>
+                <CardTitle className="text-xl font-bold text-foreground">
+                  {payment ? "Edit Payment Record" : "Add New Payment"}
+                </CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5 font-medium">GrowSharks Accounts & Ledger</p>
+              </div>
             </div>
+            
+            <button
+              onClick={onClose}
+              type="button"
+              className="text-muted-foreground hover:text-foreground transition-colors p-2 rounded-xl hover:bg-muted/80 border border-transparent hover:border-border"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
-          
-          <button
-            onClick={onClose}
-            type="button"
-            className="text-muted-foreground hover:text-foreground transition-colors p-2 rounded-xl hover:bg-muted/80 border border-transparent hover:border-border"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
 
-        <CardContent className="p-6 overflow-y-auto space-y-6 flex-1">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <CardContent className="p-6 overflow-y-auto space-y-6 flex-1">
             
             {/* Section 1: Client & Project Details */}
             <div className="space-y-4">
@@ -143,36 +142,35 @@ function PaymentForm({ payment, onSave, onClose }) {
                     name="client"
                     value={form.client}
                     onChange={handleChange}
-                    placeholder="Enter client name"
-                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card"
+                    placeholder="Enter client name..."
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-base py-2 px-3 bg-card h-11"
                     required
                   />
                 </div>
                 
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <FaBriefcase className="text-muted-foreground h-3.5 w-3.5" /> Project Name *
+                    <FaBriefcase className="text-muted-foreground h-3.5 w-3.5" /> Project Title
                   </Label>
                   <Input
                     name="project"
                     value={form.project}
                     onChange={handleChange}
-                    placeholder="Enter project name"
-                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card"
-                    required
+                    placeholder="e.g. Website Development..."
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-base py-2 px-3 bg-card h-11"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <FaLaptopCode className="text-muted-foreground h-3.5 w-3.5" /> Service / Project Type
+                  <FaLaptopCode className="text-muted-foreground h-3.5 w-3.5" /> Service Category
                 </Label>
                 <select
                   name="service"
                   value={form.service}
                   onChange={handleChange}
-                  className="flex h-10 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
+                  className="flex h-11 w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
                 >
                   <option>Website</option>
                   <option>Software</option>
@@ -182,61 +180,67 @@ function PaymentForm({ payment, onSave, onClose }) {
               </div>
             </div>
 
-            {/* Section 2: Financial Breakdown & Real-time Calculator */}
+            {/* Section 2: Financial Split */}
             <div className="space-y-4">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/40 pb-1">
-                Financials
+                Financial Split
               </h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                     <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Total Amount *
                   </Label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
-                    <Input
-                      type="number"
-                      name="total"
-                      value={form.total}
-                      onChange={handleChange}
-                      placeholder="0"
-                      className="pl-7 rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card font-medium"
-                      required
-                      min="0"
-                    />
-                  </div>
+                  <Input
+                    type="number"
+                    name="total"
+                    value={form.total}
+                    onChange={handleChange}
+                    placeholder="0.00"
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-base py-2 px-3 bg-card h-11"
+                    required
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Paid Amount *
+                    <FaRupeeSign className="text-muted-foreground h-3.5 w-3.5" /> Paid Amount
                   </Label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
-                    <Input
-                      type="number"
-                      name="paid"
-                      value={form.paid}
-                      onChange={handleChange}
-                      placeholder="0"
-                      className="pl-7 rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card font-medium"
-                      required
-                      min="0"
-                    />
-                  </div>
+                  <Input
+                    type="number"
+                    name="paid"
+                    value={form.paid}
+                    onChange={handleChange}
+                    placeholder="0.00"
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-base py-2 px-3 bg-card h-11"
+                  />
+                </div>
+
+                <div className="bg-muted/40 dark:bg-slate-800/40 rounded-xl p-3 border border-border/30 flex flex-col justify-center">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Remaining balance</p>
+                  <p className="text-lg font-bold text-foreground mt-0.5">₹{Number(form.remaining || 0).toLocaleString()}</p>
                 </div>
               </div>
 
-              {/* Dynamic Financial Overview Panel */}
-              <div className="bg-muted/40 border border-border/60 rounded-xl p-4 grid grid-cols-2 gap-4">
-                <div className="space-y-1 border-r border-border/40">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Remaining Balance</p>
-                  <p className={`text-lg font-bold tracking-tight ${form.remaining > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
-                    ₹{Number(form.remaining || 0).toLocaleString()}
-                  </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-muted/40 dark:bg-slate-800/40 rounded-xl p-3 border border-border/30">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Calculated progress</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="flex-1 bg-border/40 rounded-full h-2 overflow-hidden">
+                      <div 
+                        className="bg-primary h-full rounded-full transition-all duration-300"
+                        style={{ 
+                          width: `${Number(form.total) > 0 ? Math.min((Number(form.paid) / Number(form.total)) * 100, 100) : 0}%` 
+                        }}
+                      />
+                    </div>
+                    <span className="text-xs font-bold text-foreground">
+                      {Number(form.total) > 0 ? Math.round(Math.min((Number(form.paid) / Number(form.total)) * 100, 100)) : 0}%
+                    </span>
+                  </div>
                 </div>
-                <div className="space-y-1 pl-2">
+
+                <div className="bg-muted/40 dark:bg-slate-800/40 rounded-xl p-3 border border-border/30 flex flex-col justify-center">
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Payment Status</p>
                   <div className="pt-0.5">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
@@ -268,7 +272,7 @@ function PaymentForm({ payment, onSave, onClose }) {
                     name="method"
                     value={form.method}
                     onChange={handleChange}
-                    className="flex h-10 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
+                    className="flex h-11 w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
                   >
                     <option>Cash</option>
                     <option>Bank Transfer</option>
@@ -286,7 +290,7 @@ function PaymentForm({ payment, onSave, onClose }) {
                     name="date"
                     value={form.date}
                     onChange={handleChange}
-                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card"
+                    className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-base py-2 px-3 bg-card h-11"
                   />
                 </div>
               </div>
@@ -300,32 +304,32 @@ function PaymentForm({ payment, onSave, onClose }) {
                   value={form.notes}
                   onChange={handleChange}
                   placeholder="Record any transaction details or check numbers..."
-                  rows={3}
-                  className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-sm py-2 px-3 bg-card text-foreground"
+                  rows={2}
+                  className="rounded-xl border-border focus-visible:ring-primary/20 focus-visible:border-primary text-base py-2 px-3 bg-card text-foreground"
                 />
               </div>
             </div>
+          </CardContent>
 
-            {/* Form Footer Action Buttons */}
-            <div className="flex justify-end gap-3 pt-4 border-t border-border">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onClose}
-                className="rounded-xl border-border hover:bg-muted/80 text-muted-foreground hover:text-foreground text-sm font-medium px-4 h-10 transition-colors"
-              >
-                Cancel
-              </Button>
-              <Button 
-                type="submit" 
-                variant="default"
-                className="rounded-xl bg-primary hover:bg-primary/95 text-white font-medium text-sm px-5 h-10 transition-all shadow-md shadow-primary/10 hover:scale-[1.02] active:scale-[0.98]"
-              >
-                {payment ? "Update Payment" : "Save Payment"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
+          {/* Form Footer Action Buttons */}
+          <div className="flex justify-end gap-3 p-4 border-t border-border bg-card shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="rounded-xl border-border hover:bg-muted/80 text-muted-foreground hover:text-foreground text-base font-semibold px-4 h-11 transition-colors"
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              variant="default"
+              className="rounded-xl bg-primary hover:bg-primary/95 text-white font-semibold text-base px-5 h-11 transition-all shadow-md shadow-primary/10 hover:scale-[1.02] active:scale-[0.98]"
+            >
+              {payment ? "Update Payment" : "Save Payment"}
+            </Button>
+          </div>
+        </form>
       </Card>
     </div>
   );
